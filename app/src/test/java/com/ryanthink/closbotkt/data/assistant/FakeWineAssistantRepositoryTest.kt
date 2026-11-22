@@ -12,7 +12,7 @@ class FakeWineAssistantRepositoryTest {
     @Test
     fun `invokeChat emits a single canned reply`() = runTest {
         repository.invokeChat("What should I drink tonight?").test {
-            assertEquals("This is a canned response from the fake wine assistant.", awaitItem())
+            assertEquals("This is a **canned response** from the **fake wine assistant**.", awaitItem())
             awaitComplete()
         }
     }
