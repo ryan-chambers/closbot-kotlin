@@ -9,4 +9,6 @@ class FakeWineAssistantRepository @Inject constructor() : WineAssistantRepositor
     override fun invokeChat(userMessage: String): Flow<String> = flow {
         emit("This is a **canned response** from the **fake wine assistant**.")
     }
+
+    override suspend fun recommendFromMenu(photo: ByteArray): String = TODO("Return a canned markdown recommendation")
 }

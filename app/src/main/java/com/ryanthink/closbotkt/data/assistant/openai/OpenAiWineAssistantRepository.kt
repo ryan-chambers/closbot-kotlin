@@ -59,6 +59,8 @@ constructor(
         emit(response.outputText() ?: error("OpenAI response had no reply text"))
     }
 
+    override suspend fun recommendFromMenu(photo: ByteArray): String = TODO("Read, look up, summarize")
+
     private companion object {
         const val MODEL = "gpt-4o-mini"
     }

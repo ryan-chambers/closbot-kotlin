@@ -9,4 +9,21 @@ interface WineAssistantRepository {
      * complete reply so far, replacing the previous one.
      */
     fun invokeChat(userMessage: String): Flow<String>
+
+    /**
+     * Reads the wines off a photo of a wine list and recommends one to drink with dinner.
+     *
+     * [photo] is the encoded image (JPEG), not a file or URI: the photo is only ever held in memory and sent for
+     * reading, and is never stored. The reply is markdown, like a chat reply.
+     *
+     * Steps: read the wines from the photo; if the Burgundy focus is on, look up the user's notes for each wine; ask
+     * for a summary and recommendation that must come from the list. The summary becomes the latest reply in the
+     * conversation, so a following [invokeChat] can ask about it.
+     *
+     * @throws NoWinesOnMenuException if no wines could be read from the photo
+     */
+    suspend fun recommendFromMenu(photo: ByteArray): String
 }
+
+/** The photo of a wine list did not yield any wines, so there is nothing to recommend. */
+class NoWinesOnMenuException : Exception("No wines could be read from the menu photo")
