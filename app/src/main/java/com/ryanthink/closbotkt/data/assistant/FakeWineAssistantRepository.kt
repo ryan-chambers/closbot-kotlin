@@ -10,5 +10,6 @@ class FakeWineAssistantRepository @Inject constructor() : WineAssistantRepositor
         emit("This is a **canned response** from the **fake wine assistant**.")
     }
 
-    override suspend fun recommendFromMenu(photo: ByteArray): String = TODO("Return a canned markdown recommendation")
+    override suspend fun recommendFromMenu(photo: ByteArray): String =
+        "This **fake response** loves all the options on the wine list."
 }
