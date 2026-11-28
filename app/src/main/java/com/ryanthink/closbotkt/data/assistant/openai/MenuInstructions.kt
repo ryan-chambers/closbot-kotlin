@@ -1,5 +1,6 @@
 package com.ryanthink.closbotkt.data.assistant.openai
 
+import com.ryanthink.closbotkt.data.knowledge.RagQueryResult
 import com.ryanthink.closbotkt.data.knowledge.WineContext
 
 /**
@@ -25,12 +26,23 @@ internal fun menuReadingPrompt(): String =
  */
 internal fun menuSummaryInstructions(burgundyFocus: Boolean, contexts: List<WineContext>): String {
     val fromBurgundyModifier = if (burgundyFocus) "from Burgundy" else ""
+    val allPersonalNotes = contexts.flatMap { it.personalNotes }
 
-    return buildString {
-        append(
-            "You are a sommelier with expertise in wine $fromBurgundyModifier. You are acting as my personal assistant. You will be provided a wine list. Please provide a summary of the wines. If there are a lot on the menu, mention only four or five highlights. Do your best to make a recommendation for drinking with dinner, but IT MUST be something from the wine list. DO NOT include something from my notes that is not on the wine list. Please return text with only markdown formatting. Please respond in English. "
+    val stringBuilder = StringBuilder()
+    stringBuilder.append(
+        "You are a sommelier with expertise in wine $fromBurgundyModifier. You are acting as my personal assistant. You will be provided a wine list. Please provide a summary of the wines. If there are a lot on the menu, mention only four or five highlights. Do your best to make a recommendation for drinking with dinner, but IT MUST be something from the wine list. DO NOT include something from my notes that is not on the wine list. Please return text with only markdown formatting. Please respond in English. "
+    )
+
+    if (!allPersonalNotes.isEmpty()) {
+        val personalNotes = combineQueryResults(allPersonalNotes)
+        stringBuilder.append(
+            "Here are some of my personal notes. Make sure to use consider them when making a recommendation. $personalNotes"
         )
     }
+
+    return stringBuilder.toString()
 }
+
+private fun combineQueryResults(notes: List<RagQueryResult>?): String = notes.orEmpty().joinToString { "." }
 
 internal const val MAX_CONTEXT_ITEMS = 10
