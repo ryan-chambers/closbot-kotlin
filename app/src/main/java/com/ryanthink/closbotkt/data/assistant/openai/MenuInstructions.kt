@@ -7,7 +7,8 @@ import com.ryanthink.closbotkt.data.knowledge.WineContext
  *
  * Ported from `parseWineMenuPrompt` in the old app's `prompt.service.ts` (English only).
  */
-internal fun menuReadingPrompt(): String = TODO("Port parseWineMenuPrompt")
+internal fun menuReadingPrompt(): String =
+    "You are a sommelier reading a wine list. Please review the menu in the photo and provide a summary of the wines listed. Each wine should be on a new line. Include the name, region, and any other relevant information. Please do not include any other text or formatting. Please respond in English."
 
 /**
  * Builds the system instructions for summarizing a wine list and recommending a wine.
