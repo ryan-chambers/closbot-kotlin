@@ -40,6 +40,23 @@ internal fun menuSummaryInstructions(burgundyFocus: Boolean, contexts: List<Wine
         )
     }
 
+    val allOtherContext: List<String> =
+        HashSet<String>(contexts.flatMap { it.otherContext }.sortedBy { it.score }.map { it.content }).toList()
+
+    if (!allOtherContext.isEmpty()) {
+        val totalContextItems = allPersonalNotes.size + allOtherContext.size
+        var contextToUse = allOtherContext
+        if (totalContextItems > MAX_CONTEXT_ITEMS) {
+            val otherContextItemsToTake = MAX_CONTEXT_ITEMS - allPersonalNotes.size
+            contextToUse = allOtherContext.subList(0, otherContextItemsToTake - 1)
+        }
+
+        val contextToUsePrompt = contextToUse.joinToString { "." }
+        stringBuilder.append(
+            "\\\nYou have access to some of my additional notes: $contextToUsePrompt. Make sure to include it if relevant. Also be sure to mention the source."
+        )
+    }
+
     return stringBuilder.toString()
 }
 
