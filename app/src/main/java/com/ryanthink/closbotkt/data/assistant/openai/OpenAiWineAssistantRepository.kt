@@ -111,7 +111,7 @@ constructor(
                 ResponsesApiRequest(
                     model = MODEL,
                     instructions = menuSummaryInstructions(burgundyFocus, contexts),
-                    input = lines.joinToString("\n" ),
+                    input = lines.joinToString("\n"),
                 )
             )
         previousResponseId = recommendationResponse.id
