@@ -61,8 +61,9 @@ constructor(
     }
 
     override suspend fun recommendFromMenu(photo: ByteArray): String {
+        val burgundyFocus = settings.burgundyFocus.first()
         val base64Photo = java.util.Base64.getEncoder().encodeToString(photo)
-        val response =
+        val wineMenuResponse =
             api.createImageResponse(
                 ResponsesApiImageRequest(
                     model = MODEL,
@@ -83,14 +84,14 @@ constructor(
                 )
             )
 
-        val lines = response.outputText().orEmpty().split("\n").map { it.trim() }.filter { it.isNotEmpty() }
+        val lines = wineMenuResponse.outputText().orEmpty().split("\n").map { it.trim() }.filter { it.isNotEmpty() }
         if (lines.isEmpty()) {
             throw NoWinesOnMenuException()
         }
 
         val contexts: ArrayList<WineContext> = ArrayList()
 
-        if (settings.burgundyFocus.first()) {
+        if (burgundyFocus) {
             // TODO this makes a separate OpenAI call to get embedding for each wine
             lines.forEach {
                 // TODO DRY
@@ -104,7 +105,16 @@ constructor(
             }
         }
 
-        return "ugh"
+        val recommendationResponse =
+            api.createResponse(
+                ResponsesApiRequest(
+                    model = MODEL,
+                    instructions = menuSummaryInstructions(burgundyFocus, contexts),
+                    input = lines.joinToString { "\n" },
+                )
+            )
+        previousResponseId = wineMenuResponse.id
+        return recommendationResponse.outputText() ?: error("OpenAI response had no reply text")
     }
 
     private companion object {
