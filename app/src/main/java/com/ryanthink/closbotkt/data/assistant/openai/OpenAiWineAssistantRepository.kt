@@ -88,6 +88,22 @@ constructor(
             throw NoWinesOnMenuException()
         }
 
+        val contexts: ArrayList<WineContext> = ArrayList()
+
+        if (settings.burgundyFocus.first()) {
+            // TODO this makes a separate OpenAI call to get embedding for each wine
+            lines.forEach {
+                // TODO DRY
+                try {
+                    contexts.add(knowledge.contextFor(it))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // TODO log this exception
+                }
+            }
+        }
+
         return "ugh"
     }
 
