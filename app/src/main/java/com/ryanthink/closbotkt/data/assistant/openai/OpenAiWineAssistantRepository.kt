@@ -63,6 +63,7 @@ constructor(
     override suspend fun recommendFromMenu(photo: ByteArray): String {
         val burgundyFocus = settings.burgundyFocus.first()
         val base64Photo = java.util.Base64.getEncoder().encodeToString(photo)
+        val base64Url = $$"data:image/jpeg;base64,$base64Photo"
         val wineMenuResponse =
             api.createImageResponse(
                 ResponsesApiImageRequest(
@@ -75,7 +76,7 @@ constructor(
                                     listOf(
                                         InputContent.Text(menuReadingPrompt()),
                                         InputContent.Image(
-                                            base64Photo,
+                                            base64Url,
                                             "high",
                                         ),
                                     ),
