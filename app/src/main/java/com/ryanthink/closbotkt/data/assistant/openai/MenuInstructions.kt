@@ -40,7 +40,7 @@ internal fun menuSummaryInstructions(burgundyFocus: Boolean, contexts: List<Wine
         )
     }
 
-    val sortedContext = contexts.flatMap { it.otherContext }.sortedByDescending { it.score }
+    val sortedContext = contexts.flatMap { it.otherContext }.sortedByDescending { it.score }.distinctBy { it.content }
 
     if (!sortedContext.isEmpty()) {
         val otherContextToUse = MAX_CONTEXT_ITEMS - allPersonalNotes.size
