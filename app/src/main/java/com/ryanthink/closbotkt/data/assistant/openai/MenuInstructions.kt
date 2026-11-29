@@ -36,7 +36,7 @@ internal fun menuSummaryInstructions(burgundyFocus: Boolean, contexts: List<Wine
     if (!allPersonalNotes.isEmpty()) {
         val personalNotes = combineQueryResults(allPersonalNotes)
         stringBuilder.append(
-            "Here are some of my personal notes. Make sure to use consider them when making a recommendation. $personalNotes\\n"
+            "Here are some of my personal notes. Make sure to use consider them when making a recommendation.$NEW_LINE $personalNotes"
         )
     }
 
@@ -51,9 +51,10 @@ internal fun menuSummaryInstructions(burgundyFocus: Boolean, contexts: List<Wine
             contextToUse = allOtherContext.subList(0, otherContextItemsToTake - 1)
         }
 
-        val contextToUsePrompt = contextToUse.joinToString { "." }
+        // TODO use limit
+        val contextToUsePrompt = contextToUse.joinToString(NEW_LINE)
         stringBuilder.append(
-            "You have access to some of my additional notes: $contextToUsePrompt. Make sure to include it if relevant. Also be sure to mention the source."
+            "$NEW_LINE You have access to some of my additional notes: $contextToUsePrompt. Be sure to include it if relevant. Also be sure to mention the source."
         )
     }
 
@@ -65,7 +66,9 @@ private fun combineQueryResults(notes: List<RagQueryResult>?): String {
         return ""
     }
 
-    return notes.orEmpty().map { it.content }.joinToString(".\\n")
+    return notes.orEmpty().map { it.content }.joinToString(".")
 }
 
 internal const val MAX_CONTEXT_ITEMS = 10
+
+internal const val NEW_LINE = "\n\n"
