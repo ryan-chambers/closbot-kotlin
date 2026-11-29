@@ -1,5 +1,6 @@
 package com.ryanthink.closbotkt.data.assistant.openai
 
+import com.ryanthink.closbotkt.data.assistant.NoWinesOnMenuException
 import com.ryanthink.closbotkt.data.assistant.WineAssistantRepository
 import com.ryanthink.closbotkt.data.knowledge.KnowledgeBase
 import com.ryanthink.closbotkt.data.knowledge.WineContext
@@ -71,7 +72,7 @@ constructor(
                                 role = "user",
                                 content =
                                     listOf(
-                                        InputContent.Text("TODO"),
+                                        InputContent.Text(menuReadingPrompt()),
                                         InputContent.Image(
                                             base64Photo,
                                             "high",
@@ -81,6 +82,11 @@ constructor(
                         ),
                 )
             )
+
+        val lines = response.outputText().orEmpty().split("\n").map { it.trim() }.filter { it.isNotEmpty() }
+        if (lines.isEmpty()) {
+            throw NoWinesOnMenuException()
+        }
 
         return "ugh"
     }
