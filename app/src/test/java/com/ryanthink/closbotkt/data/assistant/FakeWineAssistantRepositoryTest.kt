@@ -21,6 +21,6 @@ class FakeWineAssistantRepositoryTest {
     fun `recommendFromMenu returns a canned markdown recommendation`() = runTest {
         val recommendation = repository.recommendFromMenu(byteArrayOf(1, 2, 3))
 
-        assertEquals("From this menu, try the **2020 Chablis**.", recommendation)
+        assertEquals("From this menu, my fake response is to try the **2020 Chablis**.", recommendation)
     }
 }
