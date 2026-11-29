@@ -5,6 +5,7 @@ import com.ryanthink.closbotkt.data.assistant.WineAssistantRepository
 import com.ryanthink.closbotkt.data.knowledge.KnowledgeBase
 import com.ryanthink.closbotkt.data.knowledge.WineContext
 import com.ryanthink.closbotkt.data.settings.SettingsRepository
+import java.util.Base64
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
@@ -62,7 +63,7 @@ constructor(
 
     override suspend fun recommendFromMenu(photo: ByteArray): String {
         val burgundyFocus = settings.burgundyFocus.first()
-        val base64Photo = java.util.Base64.getEncoder().encodeToString(photo)
+        val base64Photo = Base64.getEncoder().encodeToString(photo)
         val base64Url = $$"data:image/jpeg;base64,$base64Photo"
         val wineMenuResponse =
             api.createImageResponse(
