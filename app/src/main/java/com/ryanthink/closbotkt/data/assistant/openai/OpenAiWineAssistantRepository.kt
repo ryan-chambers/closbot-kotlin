@@ -60,7 +60,7 @@ constructor(
         return summarize(wines, burgundyFocus, contexts)
     }
 
-    private suspend fun readWines(photo: ByteArray): List<String>  {
+    private suspend fun readWines(photo: ByteArray): List<String> {
         val base64Photo = Base64.getEncoder().encodeToString(photo)
         val base64Url = "data:image/jpeg;base64,$base64Photo"
 
@@ -92,7 +92,7 @@ constructor(
         return lines
     }
 
-    private suspend fun summarize(wines: List<String>, burgundyFocus: Boolean, contexts: List<WineContext>): String  {
+    private suspend fun summarize(wines: List<String>, burgundyFocus: Boolean, contexts: List<WineContext>): String {
         val recommendationResponse =
             api.createResponse(
                 ResponsesApiRequest(
