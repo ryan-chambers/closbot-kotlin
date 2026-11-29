@@ -53,8 +53,17 @@ constructor(
 
     override suspend fun recommendFromMenu(photo: ByteArray): String {
         val burgundyFocus = settings.burgundyFocus.first()
+
+        val wines = readWines(photo)
+        val contexts = if (burgundyFocus) wines.mapNotNull { contextOrNull(it) } else emptyList()
+
+        return summarize(wines, burgundyFocus, contexts)
+    }
+
+    private suspend fun readWines(photo: ByteArray): List<String>  {
         val base64Photo = Base64.getEncoder().encodeToString(photo)
         val base64Url = "data:image/jpeg;base64,$base64Photo"
+
         val wineMenuResponse =
             api.createImageResponse(
                 ResponsesApiImageRequest(
@@ -80,15 +89,16 @@ constructor(
         if (lines.isEmpty()) {
             throw NoWinesOnMenuException()
         }
+        return lines
+    }
 
-        val contexts = if (burgundyFocus) lines.mapNotNull { contextOrNull(it) } else emptyList()
-
+    private suspend fun summarize(wines: List<String>, burgundyFocus: Boolean, contexts: List<WineContext>): String  {
         val recommendationResponse =
             api.createResponse(
                 ResponsesApiRequest(
                     model = MODEL,
                     instructions = menuSummaryInstructions(burgundyFocus, contexts),
-                    input = lines.joinToString("\n"),
+                    input = wines.joinToString("\n"),
                 )
             )
         previousResponseId = recommendationResponse.id
