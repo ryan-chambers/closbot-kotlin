@@ -17,8 +17,9 @@ data class ResponsesApiRequest(
 
 @Serializable
 sealed interface InputContent {
-    @SerialName("input_text") data class Text(val text: String) : InputContent
+    @Serializable @SerialName("input_text") data class Text(val text: String) : InputContent
 
+    @Serializable
     @SerialName("input_image")
     data class Image(@SerialName("image_url") val imageUrl: String, val detail: String) : InputContent
 }
