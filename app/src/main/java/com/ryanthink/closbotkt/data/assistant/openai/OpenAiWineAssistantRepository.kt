@@ -59,7 +59,26 @@ constructor(
         emit(response.outputText() ?: error("OpenAI response had no reply text"))
     }
 
-    override suspend fun recommendFromMenu(photo: ByteArray): String = TODO("Read, look up, summarize")
+    override suspend fun recommendFromMenu(photo: ByteArray): String {
+        val base64Photo = java.util.Base64.getEncoder().encodeToString(photo)
+        val response = api.createImageResponse(ResponsesApiImageRequest(
+            model = MODEL,
+            input = listOf(InputMessage(
+                role = "user",
+                content = listOf(
+                    InputContent.Text(
+                        "TODO"
+                    ),
+                    InputContent.Image(
+                         base64Photo,
+                        "high"
+                    )
+                )
+            ))
+        ))
+
+        return "ugh"
+    }
 
     private companion object {
         const val MODEL = "gpt-4o-mini"
