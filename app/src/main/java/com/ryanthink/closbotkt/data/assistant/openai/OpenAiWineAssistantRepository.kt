@@ -61,21 +61,26 @@ constructor(
 
     override suspend fun recommendFromMenu(photo: ByteArray): String {
         val base64Photo = java.util.Base64.getEncoder().encodeToString(photo)
-        val response = api.createImageResponse(ResponsesApiImageRequest(
-            model = MODEL,
-            input = listOf(InputMessage(
-                role = "user",
-                content = listOf(
-                    InputContent.Text(
-                        "TODO"
-                    ),
-                    InputContent.Image(
-                         base64Photo,
-                        "high"
-                    )
+        val response =
+            api.createImageResponse(
+                ResponsesApiImageRequest(
+                    model = MODEL,
+                    input =
+                        listOf(
+                            InputMessage(
+                                role = "user",
+                                content =
+                                    listOf(
+                                        InputContent.Text("TODO"),
+                                        InputContent.Image(
+                                            base64Photo,
+                                            "high",
+                                        ),
+                                    ),
+                            )
+                        ),
                 )
-            ))
-        ))
+            )
 
         return "ugh"
     }
