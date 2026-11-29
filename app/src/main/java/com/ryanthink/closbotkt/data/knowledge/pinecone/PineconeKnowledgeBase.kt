@@ -9,6 +9,11 @@ import javax.inject.Inject
 class PineconeKnowledgeBase @Inject constructor(private val embedder: Embedder, private val api: PineconeApi) :
     KnowledgeBase {
 
+    // TODO move the body of the single-query version into this one, then delete the single-query override: the
+    //  KnowledgeBase default already calls this with one query.
+    override suspend fun contextFor(queries: List<String>): List<WineContext> =
+        TODO("Embed all the queries together, then search for each")
+
     override suspend fun contextFor(query: String): WineContext {
         val embeddings = embedder.embed(query)
         val response =

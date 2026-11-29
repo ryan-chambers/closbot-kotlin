@@ -41,18 +41,23 @@ import retrofit2.Retrofit
  */
 class PineconeKnowledgeBaseTest {
 
-    /** Hands back a fixed vector and remembers what it was asked to embed. */
-    private class FakeEmbedder(private val vector: List<Float>) : Embedder {
-        val embedded = mutableListOf<String>()
+    /** Hands back [vectorFor] each text and remembers what it was asked to embed: [batches] has one entry per call. */
+    private class FakeEmbedder(private val vectorFor: (String) -> List<Float>) : Embedder {
+        val batches = mutableListOf<List<String>>()
+        val embedded: List<String>
+            get() = batches.flatten()
 
         override suspend fun embedAll(texts: List<String>): List<List<Float>> {
-            embedded += texts
-            return texts.map { vector }
+            batches += texts
+            return texts.map(vectorFor)
         }
     }
 
     private val server = MockWebServer()
-    private val embedder = FakeEmbedder(vector = listOf(0.5f, 0.25f))
+    // "Meursault" gets a vector of its own so a test can tell which question each search was for.
+    private val embedder = FakeEmbedder { text ->
+        if (text == "Meursault") listOf(0.75f, 0.125f) else listOf(0.5f, 0.25f)
+    }
     private lateinit var knowledge: PineconeKnowledgeBase
 
     @Before
@@ -188,5 +193,71 @@ class PineconeKnowledgeBaseTest {
         val error = assertThrows(HttpException::class.java) { runBlocking { knowledge.contextFor("x") } }
 
         assertEquals(401, error.code())
+    }
+
+    // --- Several questions at once: one embedding request, then one search each, one after the other ---
+
+    @Test
+    fun `embeds all the questions together`() = runTest {
+        enqueueMatches()
+        enqueueMatches()
+
+        knowledge.contextFor(listOf("Chablis", "Meursault"))
+
+        assertEquals(listOf(listOf("Chablis", "Meursault")), embedder.batches)
+    }
+
+    @Test
+    fun `searches once for each question, with that question's vector`() = runTest {
+        enqueueMatches()
+        enqueueMatches()
+
+        knowledge.contextFor(listOf("Chablis", "Meursault"))
+
+        assertEquals(2, server.requestCount)
+        val vectors =
+            List(2) {
+                Json.parseToJsonElement(server.takeRequest().body.readUtf8())
+                    .jsonObject
+                    .getValue("vector")
+                    .jsonArray
+                    .map { element -> element.jsonPrimitive.content.toFloat() }
+            }
+        assertEquals(listOf(listOf(0.5f, 0.25f), listOf(0.75f, 0.125f)), vectors)
+    }
+
+    @Test
+    fun `answers each question with its own context, in the order asked`() = runTest {
+        enqueueMatches(match("1", 0.75, "Chablis note", "My Notes"))
+        enqueueMatches(match("2", 0.5, "Meursault fact", "Guide"))
+
+        val contexts = knowledge.contextFor(listOf("Chablis", "Meursault"))
+
+        assertEquals(2, contexts.size)
+        assertEquals(listOf("Chablis note"), contexts[0].personalNotes.map { it.content })
+        assertEquals(emptyList<RagQueryResult>(), contexts[0].otherContext)
+        assertEquals(emptyList<RagQueryResult>(), contexts[1].personalNotes)
+        assertEquals(listOf("Meursault fact (Source: Guide)"), contexts[1].otherContext.map { it.content })
+    }
+
+    @Test
+    fun `makes no requests and returns nothing for no questions`() = runTest {
+        val contexts = knowledge.contextFor(emptyList())
+
+        assertEquals(emptyList<WineContext>(), contexts)
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test
+    fun `a failed search fails the whole batch`() {
+        enqueueMatches()
+        server.enqueue(MockResponse().setResponseCode(500).setBody("""{"message":"oops"}"""))
+
+        val error =
+            assertThrows(HttpException::class.java) {
+                runBlocking { knowledge.contextFor(listOf("Chablis", "Meursault")) }
+            }
+
+        assertEquals(500, error.code())
     }
 }

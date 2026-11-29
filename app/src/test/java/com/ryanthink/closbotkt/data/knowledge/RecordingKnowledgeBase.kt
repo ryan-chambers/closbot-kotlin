@@ -1,19 +1,25 @@
 package com.ryanthink.closbotkt.data.knowledge
 
 /**
- * For tests: a [KnowledgeBase] that remembers what it was asked and answers with [context], or throws [failure] when
- * that is set.
+ * For tests: a [KnowledgeBase] that remembers what it was asked and answers every query with [context], or throws
+ * [failure] when that is set. A single-query lookup arrives as a batch of one, because that is how the interface
+ * implements it.
  */
 class RecordingKnowledgeBase(
     var context: WineContext = WineContext(personalNotes = emptyList(), otherContext = emptyList()),
     var failure: Throwable? = null,
 ) : KnowledgeBase {
 
-    val queries = mutableListOf<String>()
+    /** One entry per call, holding the queries that call asked for together. */
+    val batches = mutableListOf<List<String>>()
 
-    override suspend fun contextFor(query: String): WineContext {
-        queries += query
+    /** Every query asked, across all the calls, in order. */
+    val queries: List<String>
+        get() = batches.flatten()
+
+    override suspend fun contextFor(queries: List<String>): List<WineContext> {
+        batches += queries
         failure?.let { throw it }
-        return context
+        return queries.map { context }
     }
 }

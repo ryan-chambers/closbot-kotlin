@@ -119,14 +119,15 @@ class OpenAiWineAssistantRepositoryMenuTest {
     // --- Looking up notes ---
 
     @Test
-    fun `looks up each wine on the menu, one line at a time`() = runTest {
+    fun `looks up all the wines on the menu in one batch`() = runTest {
         enqueueMenuReplies()
 
         repository.recommendFromMenu(photo)
 
+        // One call with every wine, not one call per wine: that is what lets the embeddings be fetched together.
         assertEquals(
-            listOf("2019 Domaine Leflaive Puligny-Montrachet", "2020 Chateau Haut-Bailly"),
-            knowledge.queries,
+            listOf(listOf("2019 Domaine Leflaive Puligny-Montrachet", "2020 Chateau Haut-Bailly")),
+            knowledge.batches,
         )
     }
 
