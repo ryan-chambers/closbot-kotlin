@@ -7,5 +7,7 @@ import retrofit2.http.POST
 interface OpenAiApi {
     @POST("responses") suspend fun createResponse(@Body request: ResponsesApiRequest): ResponsesApiResponse
 
+    @POST("responses") suspend fun createImageResponse(@Body request: ResponsesApiImageRequest): ResponsesApiResponse
+
     @POST("embeddings") suspend fun createEmbeddings(@Body request: EmbeddingsApiRequest): EmbeddingsApiResponse
 }
