@@ -114,7 +114,7 @@ constructor(
                     input = lines.joinToString("\n" ),
                 )
             )
-        previousResponseId = wineMenuResponse.id
+        previousResponseId = recommendationResponse.id
         return recommendationResponse.outputText() ?: error("OpenAI response had no reply text")
     }
 
