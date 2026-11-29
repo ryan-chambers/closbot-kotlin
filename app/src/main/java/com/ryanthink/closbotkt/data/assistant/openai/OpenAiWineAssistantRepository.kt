@@ -35,17 +35,7 @@ constructor(
     override fun invokeChat(userMessage: String): Flow<String> = flow {
         val trimmedMessage = userMessage.trim()
         val burgundyFocus = settings.burgundyFocus.first()
-        var context: WineContext? = null
-        if (burgundyFocus && trimmedMessage.length > 10) {
-            try {
-                context = knowledge.contextFor(trimmedMessage)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                // TODO log this exception
-            }
-        }
-
+        val context = if (burgundyFocus && trimmedMessage.length > 10) contextOrNull(trimmedMessage) else null
         val instructions = sommelierInstructions(burgundyFocus, context)
 
         val response =
@@ -91,21 +81,7 @@ constructor(
             throw NoWinesOnMenuException()
         }
 
-        val contexts: ArrayList<WineContext> = ArrayList()
-
-        if (burgundyFocus) {
-            // TODO this makes a separate OpenAI call to get embedding for each wine
-            lines.forEach {
-                // TODO DRY
-                try {
-                    contexts.add(knowledge.contextFor(it))
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    // TODO log this exception
-                }
-            }
-        }
+        val contexts = if (burgundyFocus) lines.mapNotNull { contextOrNull(it) } else emptyList()
 
         val recommendationResponse =
             api.createResponse(
@@ -118,6 +94,15 @@ constructor(
         previousResponseId = recommendationResponse.id
         return recommendationResponse.outputText() ?: error("OpenAI response had no reply text")
     }
+
+    private suspend fun contextOrNull(query: String): WineContext? =
+        try {
+            knowledge.contextFor(query)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null // TODO log this exception
+        }
 
     private companion object {
         const val MODEL = "gpt-4o-mini"
