@@ -40,22 +40,16 @@ internal fun menuSummaryInstructions(burgundyFocus: Boolean, contexts: List<Wine
         )
     }
 
-    val allOtherContext: List<String> =
-        HashSet<String>(contexts.flatMap { it.otherContext }.sortedBy { it.score }.map { it.content }).toList()
+    val sortedContext = contexts.flatMap { it.otherContext }.sortedByDescending { it.score }
 
-    if (!allOtherContext.isEmpty()) {
-        val totalContextItems = allPersonalNotes.size + allOtherContext.size
-        var contextToUse = allOtherContext
-        if (totalContextItems > MAX_CONTEXT_ITEMS) {
-            val otherContextItemsToTake = MAX_CONTEXT_ITEMS - allPersonalNotes.size
-            contextToUse = allOtherContext.subList(0, otherContextItemsToTake - 1)
+    if (!sortedContext.isEmpty()) {
+        val otherContextToUse = MAX_CONTEXT_ITEMS - allPersonalNotes.size
+        if (otherContextToUse >= 1) {
+            val contextToUsePrompt = sortedContext.map { it.content }.joinToString(".", limit = otherContextToUse)
+            stringBuilder.append(
+                "$NEW_LINE You have access to some of my additional notes: $contextToUsePrompt. Be sure to include it if relevant. Also be sure to mention the source."
+            )
         }
-
-        // TODO use limit
-        val contextToUsePrompt = contextToUse.joinToString(".")
-        stringBuilder.append(
-            "$NEW_LINE You have access to some of my additional notes: $contextToUsePrompt. Be sure to include it if relevant. Also be sure to mention the source."
-        )
     }
 
     return stringBuilder.toString()
