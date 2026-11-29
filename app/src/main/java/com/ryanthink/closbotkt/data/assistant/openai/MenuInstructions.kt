@@ -52,7 +52,7 @@ internal fun menuSummaryInstructions(burgundyFocus: Boolean, contexts: List<Wine
         }
 
         // TODO use limit
-        val contextToUsePrompt = contextToUse.joinToString(NEW_LINE)
+        val contextToUsePrompt = contextToUse.joinToString(".")
         stringBuilder.append(
             "$NEW_LINE You have access to some of my additional notes: $contextToUsePrompt. Be sure to include it if relevant. Also be sure to mention the source."
         )
