@@ -14,7 +14,7 @@ class PineconeKnowledgeBase @Inject constructor(private val embedder: Embedder, 
         return List(queries.size) { index -> singleQuery(embeddings[index]) }
     }
 
-    suspend fun singleQuery(embeddings: List<Float>): WineContext {
+    private suspend fun singleQuery(embeddings: List<Float>): WineContext {
         val response =
             api.query(
                 QueryApiRequest(
