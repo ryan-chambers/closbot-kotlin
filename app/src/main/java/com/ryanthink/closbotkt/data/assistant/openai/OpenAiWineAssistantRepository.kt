@@ -35,7 +35,9 @@ constructor(
     override fun invokeChat(userMessage: String): Flow<String> = flow {
         val trimmedMessage = userMessage.trim()
         val burgundyFocus = settings.burgundyFocus.first()
-        val context = if (burgundyFocus && trimmedMessage.length > 10) contextOrNull(trimmedMessage) else null
+        val context =
+            if (burgundyFocus && trimmedMessage.length > 10) contextsOrEmpty(listOf(trimmedMessage)).firstOrNull()
+            else null
         val instructions = sommelierInstructions(burgundyFocus, context)
 
         val response =
@@ -55,7 +57,7 @@ constructor(
         val burgundyFocus = settings.burgundyFocus.first()
 
         val wines = readWines(photo)
-        val contexts = if (burgundyFocus) multiContext(wines) else emptyList()
+        val contexts = if (burgundyFocus) contextsOrEmpty(wines) else emptyList()
 
         return summarize(wines, burgundyFocus, contexts)
     }
@@ -105,18 +107,13 @@ constructor(
         return recommendationResponse.outputText() ?: error("OpenAI response had no reply text")
     }
 
-    private suspend fun contextOrNull(query: String): WineContext? =
+    /**
+     * What the knowledge base knows about [queries], or nothing at all if the lookup fails: a recommendation without
+     * notes is better than no recommendation. A cancellation is never swallowed.
+     */
+    private suspend fun contextsOrEmpty(queries: List<String>): List<WineContext> =
         try {
-            knowledge.contextFor(query)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            null // TODO log this exception
-        }
-
-    private suspend fun multiContext(query: List<String>): List<WineContext> =
-        try {
-            knowledge.contextFor(query)
+            knowledge.contextFor(queries)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
