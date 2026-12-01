@@ -13,10 +13,10 @@ class PineconeKnowledgeBase @Inject constructor(private val embedder: Embedder, 
     //  KnowledgeBase default already calls this with one query.
     override suspend fun contextFor(queries: List<String>): List<WineContext> {
         val embeddings = embedder.embedAll(queries)
-        return queries.mapIndexed { index, query -> singleQuery(query, embeddings[index]) }
+        return List(queries.size) { index -> singleQuery(embeddings[index]) }
     }
 
-    suspend fun singleQuery(query: String, embeddings: List<Float>): WineContext {
+    suspend fun singleQuery(embeddings: List<Float>): WineContext {
         val response =
             api.query(
                 QueryApiRequest(
