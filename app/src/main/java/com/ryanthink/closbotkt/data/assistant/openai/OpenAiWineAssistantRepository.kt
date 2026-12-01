@@ -55,7 +55,7 @@ constructor(
         val burgundyFocus = settings.burgundyFocus.first()
 
         val wines = readWines(photo)
-        val contexts = if (burgundyFocus) wines.mapNotNull { contextOrNull(it) } else emptyList()
+        val contexts = if (burgundyFocus) multiContext(wines) else emptyList()
 
         return summarize(wines, burgundyFocus, contexts)
     }
@@ -112,6 +112,15 @@ constructor(
             throw e
         } catch (_: Exception) {
             null // TODO log this exception
+        }
+
+    private suspend fun multiContext(query: List<String>): List<WineContext> =
+        try {
+            knowledge.contextFor(query)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            emptyList() // TODO log this exception
         }
 
     private companion object {
