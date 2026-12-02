@@ -9,8 +9,12 @@ import javax.inject.Inject
 class PineconeKnowledgeBase @Inject constructor(private val embedder: Embedder, private val api: PineconeApi) :
     KnowledgeBase {
 
-    override suspend fun contextFor(query: String): WineContext {
-        val embeddings = embedder.embed(query)
+    override suspend fun contextFor(queries: List<String>): List<WineContext> {
+        val embeddings = embedder.embedAll(queries)
+        return List(queries.size) { index -> singleQuery(embeddings[index]) }
+    }
+
+    private suspend fun singleQuery(embeddings: List<Float>): WineContext {
         val response =
             api.query(
                 QueryApiRequest(
@@ -31,6 +35,11 @@ class PineconeKnowledgeBase @Inject constructor(private val embedder: Embedder, 
                     RagQueryResult(score = it.score, content = content)
                 },
         )
+    }
+
+    override suspend fun contextFor(query: String): WineContext {
+        val embeddings = embedder.embed(query)
+        return singleQuery(embeddings)
     }
 
     private companion object {

@@ -1,6 +1,10 @@
-- create command-line integration test for OpenAI chat integration
+TODO
 - more experimenting with suspend vs. flow. How similar are they to Promise vs. Observable?
-- how to handle markdown returned by chat response
+- lib.versions.toml:
+    - remove redundant properties
+    - use markdown version
 
 DONE
 - move code out of ~/Documents
+- how to handle markdown returned by chat response
+- create command-line integration test for OpenAI chat integration

@@ -1,9 +1,11 @@
 package com.ryanthink.closbotkt.data.assistant.openai
 
+import com.ryanthink.closbotkt.data.assistant.NoWinesOnMenuException
 import com.ryanthink.closbotkt.data.assistant.WineAssistantRepository
 import com.ryanthink.closbotkt.data.knowledge.KnowledgeBase
 import com.ryanthink.closbotkt.data.knowledge.WineContext
 import com.ryanthink.closbotkt.data.settings.SettingsRepository
+import java.util.Base64
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
@@ -33,17 +35,9 @@ constructor(
     override fun invokeChat(userMessage: String): Flow<String> = flow {
         val trimmedMessage = userMessage.trim()
         val burgundyFocus = settings.burgundyFocus.first()
-        var context: WineContext? = null
-        if (burgundyFocus && trimmedMessage.length > 10) {
-            try {
-                context = knowledge.contextFor(trimmedMessage)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                // TODO log this exception
-            }
-        }
-
+        val context =
+            if (burgundyFocus && trimmedMessage.length > 10) contextsOrEmpty(listOf(trimmedMessage)).firstOrNull()
+            else null
         val instructions = sommelierInstructions(burgundyFocus, context)
 
         val response =
@@ -58,6 +52,73 @@ constructor(
         previousResponseId = response.id
         emit(response.outputText() ?: error("OpenAI response had no reply text"))
     }
+
+    override suspend fun recommendFromMenu(photo: ByteArray): String {
+        val burgundyFocus = settings.burgundyFocus.first()
+
+        val wines = readWines(photo)
+        val contexts = if (burgundyFocus) contextsOrEmpty(wines) else emptyList()
+
+        return summarize(wines, burgundyFocus, contexts)
+    }
+
+    private suspend fun readWines(photo: ByteArray): List<String> {
+        val base64Photo = Base64.getEncoder().encodeToString(photo)
+        val base64Url = "data:image/jpeg;base64,$base64Photo"
+
+        val wineMenuResponse =
+            api.createImageResponse(
+                ResponsesApiImageRequest(
+                    model = MODEL,
+                    input =
+                        listOf(
+                            InputMessage(
+                                role = "user",
+                                content =
+                                    listOf(
+                                        InputContent.Text(menuReadingPrompt()),
+                                        InputContent.Image(
+                                            base64Url,
+                                            "high",
+                                        ),
+                                    ),
+                            )
+                        ),
+                )
+            )
+
+        val lines = wineMenuResponse.outputText().orEmpty().split("\n").map { it.trim() }.filter { it.isNotEmpty() }
+        if (lines.isEmpty()) {
+            throw NoWinesOnMenuException()
+        }
+        return lines
+    }
+
+    private suspend fun summarize(wines: List<String>, burgundyFocus: Boolean, contexts: List<WineContext>): String {
+        val recommendationResponse =
+            api.createResponse(
+                ResponsesApiRequest(
+                    model = MODEL,
+                    instructions = menuSummaryInstructions(burgundyFocus, contexts),
+                    input = wines.joinToString("\n"),
+                )
+            )
+        previousResponseId = recommendationResponse.id
+        return recommendationResponse.outputText() ?: error("OpenAI response had no reply text")
+    }
+
+    /**
+     * What the knowledge base knows about [queries], or nothing at all if the lookup fails: a recommendation without
+     * notes is better than no recommendation. A cancellation is never swallowed.
+     */
+    private suspend fun contextsOrEmpty(queries: List<String>): List<WineContext> =
+        try {
+            knowledge.contextFor(queries)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            emptyList() // TODO log this exception
+        }
 
     private companion object {
         const val MODEL = "gpt-4o-mini"

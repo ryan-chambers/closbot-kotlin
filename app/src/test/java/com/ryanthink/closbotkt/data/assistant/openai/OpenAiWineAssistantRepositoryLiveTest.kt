@@ -32,12 +32,14 @@ class OpenAiWineAssistantRepositoryLiveTest {
     private class WatchingKnowledgeBase(private val real: KnowledgeBase) : KnowledgeBase {
         val queries = mutableListOf<String>()
 
-        override suspend fun contextFor(query: String): WineContext {
-            queries += query
-            return real.contextFor(query).also {
-                println("Looked up \"$query\"")
-                println("  Personal notes: ${it.personalNotes}")
-                println("  Other context: ${it.otherContext}")
+        override suspend fun contextFor(queries: List<String>): List<WineContext> {
+            this.queries += queries
+            return real.contextFor(queries).also { contexts ->
+                queries.zip(contexts).forEach { (query, context) ->
+                    println("Looked up \"$query\"")
+                    println("  Personal notes: ${context.personalNotes}")
+                    println("  Other context: ${context.otherContext}")
+                }
             }
         }
     }

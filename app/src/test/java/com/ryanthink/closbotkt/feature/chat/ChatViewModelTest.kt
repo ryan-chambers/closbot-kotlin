@@ -28,6 +28,9 @@ class ChatViewModelTest {
             requests += userMessage
             return replies.receiveAsFlow()
         }
+
+        // The menu button is a later branch; nothing in these tests calls it.
+        override suspend fun recommendFromMenu(photo: ByteArray): String = error("Not used by these tests")
     }
 
     private val repository = ControlledRepository()

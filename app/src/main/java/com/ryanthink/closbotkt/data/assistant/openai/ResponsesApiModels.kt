@@ -15,6 +15,23 @@ data class ResponsesApiRequest(
     @SerialName("previous_response_id") val previousResponseId: String? = null,
 )
 
+@Serializable
+sealed interface InputContent {
+    @Serializable @SerialName("input_text") data class Text(val text: String) : InputContent
+
+    @Serializable
+    @SerialName("input_image")
+    data class Image(@SerialName("image_url") val imageUrl: String, val detail: String) : InputContent
+}
+
+@Serializable
+data class InputMessage(
+    val role: String,
+    val content: List<InputContent>,
+)
+
+@Serializable data class ResponsesApiImageRequest(val model: String, val input: List<InputMessage>)
+
 /**
  * The real response has many more fields (usage, status, timestamps, …). Only the ones this app reads are modelled
  * here; [ignoreUnknownKeys] on the shared [kotlinx.serialization.json.Json] instance lets the rest pass through

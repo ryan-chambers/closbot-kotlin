@@ -3,6 +3,8 @@ package com.ryanthink.closbotkt.data.knowledge
 import javax.inject.Inject
 
 class FakeKnowledgeBase @Inject constructor() : KnowledgeBase {
+    override suspend fun contextFor(queries: List<String>): List<WineContext> = queries.map { contextFor(it) }
+
     override suspend fun contextFor(query: String): WineContext {
         return WineContext(
             personalNotes =
