@@ -31,6 +31,10 @@
     <string name="chat_send">Send</string>
     <string name="chat_error">Something went wrong. Please try again.</string>
     <string name="chat_burgundy_focus">Focus on Burgundy?</string>
+    <string name="chat_error_no_wines">I couldn\'t find any wines on that menu. Try a closer, clearer photo.</string>
+    <string name="chat_menu">Menu</string>
+    <string name="chat_menu_take_photo">Take a photo</string>
+    <string name="chat_menu_choose_photo">Choose from library</string>
 
     <string name="edit_note_no_details">Wine note</string>
     <string name="edit_note_edit_details">Notes</string>

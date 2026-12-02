@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeNotNull
 import org.junit.Before
 import org.junit.Test
 
@@ -99,5 +100,20 @@ class OpenAiWineAssistantRepositoryLiveTest {
         // Models vary, so accept any common markdown: bold, a heading, a bullet, or a numbered list.
         val markdownMarkers = listOf("**", "#", "\n- ", "\n* ", "\n1.")
         assertTrue("Expected markdown in the reply", markdownMarkers.any { reply.contains(it) })
+    }
+
+    // The photo is yours to supply: put a photo of a wine list at app/src/test/resources/menu.jpg. Keep it modest
+    // (a megabyte or two): the app shrinks photos before sending, but that needs Android, so here it goes as it is.
+    @Test
+    fun `recommends from a photo of a wine list`() = runBlocking {
+        val photo = javaClass.getResourceAsStream("/menu.jpg")?.use { it.readBytes() }
+        assumeNotNull("Put a photo of a wine list at app/src/test/resources/menu.jpg to run this", photo)
+
+        val reply = repository.recommendFromMenu(photo!!)
+
+        println("Looked up: ${knowledge.queries}")
+        println("Reply: $reply")
+        assertTrue("The wines on the menu should have been looked up", knowledge.queries.isNotEmpty())
+        assertTrue("The reply should not be blank", reply.isNotBlank())
     }
 }

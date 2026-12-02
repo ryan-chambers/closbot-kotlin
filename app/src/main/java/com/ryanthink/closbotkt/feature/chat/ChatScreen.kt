@@ -51,6 +51,9 @@ fun ChatScreen(
         state = state,
         onSendMessage = viewModel::onSendMessage,
         onBurgundyFocusChange = viewModel::onBurgundyFocusChange,
+        // TODO wire these to the Photo Picker and camera launchers, as AddNoteScreen does.
+        onPickMenuPhoto = {},
+        onTakeMenuPhoto = {},
         modifier = modifier,
     )
 }
@@ -61,6 +64,8 @@ fun ChatContent(
     state: ChatUiState,
     onSendMessage: (String) -> Unit,
     onBurgundyFocusChange: (Boolean) -> Unit,
+    onPickMenuPhoto: () -> Unit,
+    onTakeMenuPhoto: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // The draft is UI element state, not screen state, so it stays here rather than in the ViewModel.
@@ -100,9 +105,15 @@ fun ChatContent(
             }
         }
 
-        if (state.hasError) {
+        state.error?.let { error ->
             Text(
-                text = stringResource(R.string.chat_error),
+                text =
+                    stringResource(
+                        when (error) {
+                            ChatError.SOMETHING_WENT_WRONG -> R.string.chat_error
+                            ChatError.NO_WINES_ON_MENU -> R.string.chat_error_no_wines
+                        }
+                    ),
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.padding(horizontal = 16.dp),
             )

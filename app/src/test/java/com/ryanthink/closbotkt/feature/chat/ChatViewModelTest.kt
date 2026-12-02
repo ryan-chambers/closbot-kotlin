@@ -1,16 +1,24 @@
 package com.ryanthink.closbotkt.feature.chat
 
+import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.ryanthink.closbotkt.MainDispatcherRule
+import com.ryanthink.closbotkt.data.assistant.NoWinesOnMenuException
 import com.ryanthink.closbotkt.data.assistant.WineAssistantRepository
+import com.ryanthink.closbotkt.data.menu.FakeMenuPhotoEncoder
+import com.ryanthink.closbotkt.data.notes.FakeCameraPhotoFiles
 import com.ryanthink.closbotkt.data.settings.FakeSettingsRepository
+import java.io.IOException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -29,20 +37,36 @@ class ChatViewModelTest {
             return replies.receiveAsFlow()
         }
 
-        // The menu button is a later branch; nothing in these tests calls it.
-        override suspend fun recommendFromMenu(photo: ByteArray): String = error("Not used by these tests")
+        /** The photos sent to be read, in order. */
+        val menuPhotos = mutableListOf<ByteArray>()
+
+        /** Completes with the recommendation, or fails with the error, when a test decides. */
+        var menuReply = CompletableDeferred<String>()
+
+        override suspend fun recommendFromMenu(photo: ByteArray): String {
+            menuPhotos += photo
+            return menuReply.await()
+        }
     }
 
     private val repository = ControlledRepository()
     private val settings = FakeSettingsRepository()
+    private val encoder = FakeMenuPhotoEncoder()
+    private val cameraFiles = FakeCameraPhotoFiles()
+    private val savedStateHandle = SavedStateHandle()
     private lateinit var viewModel: ChatViewModel
 
     // Built here rather than in a field initializer: JUnit creates the test object before the rules run, and a
     // ViewModel that starts work in init would pick up viewModelScope before MainDispatcherRule has replaced Main.
     @Before
     fun setUp() {
-        viewModel = ChatViewModel(repository, settings)
+        viewModel = newViewModel()
     }
+
+    private fun newViewModel(
+        settings: FakeSettingsRepository = this.settings,
+        savedStateHandle: SavedStateHandle = this.savedStateHandle,
+    ) = ChatViewModel(repository, settings, encoder, cameraFiles, savedStateHandle)
 
     @Test
     fun `starts with an empty idle state`() {
@@ -119,7 +143,7 @@ class ChatViewModelTest {
             repository.replies.close(IllegalStateException("network down"))
 
             val state = awaitItem()
-            assertTrue(state.hasError)
+            assertEquals(ChatError.SOMETHING_WENT_WRONG, state.error)
             assertEquals(false, state.isWaiting)
         }
     }
@@ -145,13 +169,13 @@ class ChatViewModelTest {
     fun `sending again after an error clears the error`() {
         viewModel.onSendMessage("Hi")
         repository.replies.close(IllegalStateException("network down"))
-        assertTrue(viewModel.uiState.value.hasError)
+        assertEquals(ChatError.SOMETHING_WENT_WRONG, viewModel.uiState.value.error)
         repository.replies = Channel(Channel.UNLIMITED)
 
         viewModel.onSendMessage("Retry")
 
         val state = viewModel.uiState.value
-        assertEquals(false, state.hasError)
+        assertNull(state.error)
         assertTrue(state.isWaiting)
     }
 
@@ -162,7 +186,7 @@ class ChatViewModelTest {
 
     @Test
     fun `shows a stored setting of off from the start`() {
-        val viewModel = ChatViewModel(repository, FakeSettingsRepository(burgundyFocus = false))
+        val viewModel = newViewModel(settings = FakeSettingsRepository(burgundyFocus = false))
 
         assertFalse(viewModel.uiState.value.burgundyFocus)
     }
@@ -209,5 +233,229 @@ class ChatViewModelTest {
             state.messages,
         )
         assertTrue(state.isWaiting)
+    }
+
+    // --- Recommending from a menu photo ---
+
+    private val menuPhoto = "content://menu/1"
+
+    @Test
+    fun `picking a menu photo shows the wait and clears an earlier error`() {
+        viewModel.onSendMessage("Hi")
+        repository.replies.close(IllegalStateException("network down"))
+        assertEquals(ChatError.SOMETHING_WENT_WRONG, viewModel.uiState.value.error)
+
+        viewModel.onMenuPhotoPicked(menuPhoto)
+
+        val state = viewModel.uiState.value
+        assertTrue(state.isWaiting)
+        assertNull(state.error)
+    }
+
+    @Test
+    fun `the picked photo is encoded and the result sent to the assistant`() {
+        viewModel.onMenuPhotoPicked(menuPhoto)
+
+        assertEquals(listOf(menuPhoto), encoder.encoded)
+        assertEquals(1, repository.menuPhotos.size)
+        assertArrayEquals(menuPhoto.toByteArray(), repository.menuPhotos.single())
+    }
+
+    @Test
+    fun `the recommendation is added as an assistant message and the wait ends`() {
+        viewModel.onMenuPhotoPicked(menuPhoto)
+
+        repository.menuReply.complete("Try the **Chablis**.")
+
+        val state = viewModel.uiState.value
+        assertEquals(listOf(ChatMessage("Try the **Chablis**.", ChatSender.ASSISTANT)), state.messages)
+        assertFalse(state.isWaiting)
+        assertNull(state.error)
+    }
+
+    @Test
+    fun `the recommendation follows the conversation so far`() {
+        viewModel.onSendMessage("Hi")
+        repository.replies.trySend("Hello!")
+        repository.replies.close()
+
+        viewModel.onMenuPhotoPicked(menuPhoto)
+        repository.menuReply.complete("Try the Chablis.")
+
+        assertEquals(
+            listOf(
+                ChatMessage("Hi", ChatSender.USER),
+                ChatMessage("Hello!", ChatSender.ASSISTANT),
+                ChatMessage("Try the Chablis.", ChatSender.ASSISTANT),
+            ),
+            viewModel.uiState.value.messages,
+        )
+    }
+
+    @Test
+    fun `a menu with no wines on it says so`() {
+        viewModel.onMenuPhotoPicked(menuPhoto)
+
+        repository.menuReply.completeExceptionally(NoWinesOnMenuException())
+
+        val state = viewModel.uiState.value
+        assertEquals(ChatError.NO_WINES_ON_MENU, state.error)
+        assertFalse(state.isWaiting)
+        assertTrue(state.messages.isEmpty())
+    }
+
+    @Test
+    fun `any other failure of the recommendation is a general error`() {
+        viewModel.onMenuPhotoPicked(menuPhoto)
+
+        repository.menuReply.completeExceptionally(IOException("network down"))
+
+        val state = viewModel.uiState.value
+        assertEquals(ChatError.SOMETHING_WENT_WRONG, state.error)
+        assertFalse(state.isWaiting)
+    }
+
+    @Test
+    fun `a photo that cannot be read is a general error and nothing is sent`() {
+        encoder.failure = IOException("not an image")
+
+        viewModel.onMenuPhotoPicked(menuPhoto)
+
+        val state = viewModel.uiState.value
+        assertEquals(ChatError.SOMETHING_WENT_WRONG, state.error)
+        assertFalse(state.isWaiting)
+        assertTrue(repository.menuPhotos.isEmpty())
+    }
+
+    @Test
+    fun `a menu photo is ignored while a request is in progress`() {
+        viewModel.onSendMessage("Hi")
+
+        viewModel.onMenuPhotoPicked(menuPhoto)
+
+        assertTrue(encoder.encoded.isEmpty())
+        assertTrue(repository.menuPhotos.isEmpty())
+    }
+
+    @Test
+    fun `a message is ignored while a menu is being read`() {
+        viewModel.onMenuPhotoPicked(menuPhoto)
+
+        viewModel.onSendMessage("Hi")
+
+        assertTrue(repository.requests.isEmpty())
+        assertTrue(viewModel.uiState.value.messages.isEmpty())
+    }
+
+    @Test
+    fun `chat works again after a menu`() {
+        viewModel.onMenuPhotoPicked(menuPhoto)
+        repository.menuReply.complete("Try the Chablis.")
+
+        viewModel.onSendMessage("What pairs with it?")
+
+        assertEquals(listOf("What pairs with it?"), repository.requests)
+    }
+
+    @Test
+    fun `the photo is discarded once it has been read, whether or not that worked`() {
+        viewModel.onMenuPhotoPicked(menuPhoto)
+        repository.menuReply.complete("Try the Chablis.")
+        assertEquals(listOf(menuPhoto), cameraFiles.discarded)
+
+        encoder.failure = IOException("not an image")
+        viewModel.onMenuPhotoPicked("content://menu/2")
+
+        assertEquals(listOf(menuPhoto, "content://menu/2"), cameraFiles.discarded)
+    }
+
+    @Test
+    fun `the photo is discarded when the recommendation fails`() {
+        viewModel.onMenuPhotoPicked(menuPhoto)
+
+        repository.menuReply.completeExceptionally(IOException("network down"))
+
+        assertEquals(listOf(menuPhoto), cameraFiles.discarded)
+    }
+
+    // --- Taking the menu photo with the camera ---
+
+    @Test
+    fun `asking to take a photo returns a camera target`() {
+        val target = viewModel.onTakeMenuPhotoRequested()
+
+        assertEquals(cameraFiles.created.single(), target)
+    }
+
+    @Test
+    fun `the photo the camera took is recommended from`() {
+        val target = viewModel.onTakeMenuPhotoRequested()
+
+        viewModel.onMenuPhotoTaken(true)
+
+        assertEquals(listOf(target), encoder.encoded)
+        assertTrue(viewModel.uiState.value.isWaiting)
+    }
+
+    @Test
+    fun `backing out of the camera discards the target and asks nothing`() {
+        val target = viewModel.onTakeMenuPhotoRequested()
+
+        viewModel.onMenuPhotoTaken(false)
+
+        assertEquals(listOf(target), cameraFiles.discarded)
+        assertTrue(encoder.encoded.isEmpty())
+        assertEquals(ChatUiState(), viewModel.uiState.value)
+    }
+
+    @Test
+    fun `a camera answer with no photo requested is ignored`() {
+        viewModel.onMenuPhotoTaken(true)
+
+        assertTrue(encoder.encoded.isEmpty())
+        assertEquals(ChatUiState(), viewModel.uiState.value)
+    }
+
+    @Test
+    fun `asking again discards the target that was never used`() {
+        val first = viewModel.onTakeMenuPhotoRequested()
+
+        val second = viewModel.onTakeMenuPhotoRequested()
+
+        assertEquals(listOf(first), cameraFiles.discarded)
+        viewModel.onMenuPhotoTaken(true)
+        assertEquals(listOf(second), encoder.encoded)
+    }
+
+    @Test
+    fun `a camera answer counts once`() {
+        viewModel.onTakeMenuPhotoRequested()
+        viewModel.onMenuPhotoTaken(true)
+        repository.menuReply.complete("Try the Chablis.")
+
+        viewModel.onMenuPhotoTaken(true)
+
+        assertEquals(1, encoder.encoded.size)
+    }
+
+    @Test
+    fun `the camera answer still works if the process was recreated while the camera was open`() {
+        val target = viewModel.onTakeMenuPhotoRequested()
+        val recreated = newViewModel(savedStateHandle = savedStateHandle)
+
+        recreated.onMenuPhotoTaken(true)
+
+        assertEquals(listOf(target), encoder.encoded)
+    }
+
+    @Test
+    fun `a photo the camera took while a request is in progress is discarded`() {
+        val target = viewModel.onTakeMenuPhotoRequested()
+        viewModel.onSendMessage("Hi")
+
+        viewModel.onMenuPhotoTaken(true)
+
+        assertEquals(listOf(target), cameraFiles.discarded)
+        assertTrue(encoder.encoded.isEmpty())
     }
 }
