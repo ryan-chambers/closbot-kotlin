@@ -38,10 +38,10 @@ data class ImageSize(val width: Int, val height: Int) {
                 scaledMin = 1
             }
 
-            if (isHeightMax) {
-                return ImageSize(width = scaledMin, height = scaledMax)
+            return if (isHeightMax) {
+                ImageSize(width = scaledMin, height = scaledMax)
             } else {
-                return ImageSize(width = scaledMax, height = scaledMin)
+                ImageSize(width = scaledMax, height = scaledMin)
             }
         }
     }
