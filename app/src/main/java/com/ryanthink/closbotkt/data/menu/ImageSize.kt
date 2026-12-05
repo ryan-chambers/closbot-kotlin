@@ -1,5 +1,7 @@
 package com.ryanthink.closbotkt.data.menu
 
+import kotlin.math.roundToInt
+
 /**
  * The size of an image in pixels, with the arithmetic for shrinking one to fit a limit. It is plain Kotlin, with no
  * Android types, so the sums can be tested on the JVM; [ContentResolverMenuPhotoEncoder] applies the answers to real
@@ -12,7 +14,37 @@ data class ImageSize(val width: Int, val height: Int) {
      * - An image that already fits is returned as it is: photos are never enlarged.
      * - The shorter side is rounded to the nearest pixel, and is never less than 1.
      */
-    fun fitWithin(maxEdge: Int): ImageSize = TODO("Work out the scaled size")
+    fun fitWithin(maxEdge: Int): ImageSize {
+        val maxSize: Int;
+        val minSize: Int;
+        val isHeightMax: Boolean;
+        if (this.height >= this.width) {
+            maxSize = this.height
+            minSize = this.width
+            isHeightMax = true
+        } else {
+            maxSize = this.width
+            minSize = this.height
+            isHeightMax = false
+        }
+
+        if (maxSize <= maxEdge) {
+            return this;
+        } else {
+            val ratio = maxSize.toFloat() / maxEdge.toFloat()
+            val scaledMax = (maxSize / ratio).roundToInt()
+            var scaledMin = (minSize / ratio).roundToInt()
+            if (scaledMin == 0) {
+                scaledMin = 1
+            }
+
+            if (isHeightMax) {
+                return ImageSize(width = scaledMin, height = scaledMax)
+            } else {
+                return ImageSize(width = scaledMax, height = scaledMin)
+            }
+        }
+    }
 
     /**
      * How much `BitmapFactory` may shrink the image while decoding it (its `inSampleSize`): the largest power of two,
