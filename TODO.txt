@@ -3,6 +3,7 @@ TODO
 - lib.versions.toml:
     - remove redundant properties
     - use markdown version
+- update AGP
 
 DONE
 - move code out of ~/Documents
