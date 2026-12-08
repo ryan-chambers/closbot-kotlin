@@ -17,9 +17,9 @@ data class ImageSize(val width: Int, val height: Int) {
      * - The shorter side is rounded to the nearest pixel, and is never less than 1.
      */
     fun fitWithin(maxEdge: Int): ImageSize {
-        val maxSize: Int;
-        val minSize: Int;
-        val isHeightMax: Boolean;
+        val maxSize: Int
+        val minSize: Int
+        val isHeightMax: Boolean
         if (this.height >= this.width) {
             maxSize = this.height
             minSize = this.width
@@ -31,7 +31,7 @@ data class ImageSize(val width: Int, val height: Int) {
         }
 
         if (maxSize <= maxEdge) {
-            return this;
+            return this
         } else {
             val ratio = maxSize.toFloat() / maxEdge.toFloat()
             val scaledMax = (maxSize / ratio).roundToInt()
@@ -69,7 +69,7 @@ data class ImageSize(val width: Int, val height: Int) {
 
     fun power(baseVal: Int, exponentVal: Int): Int {
         return if (exponentVal != 0) {
-            baseVal  * power(baseVal, exponentVal - 1)
+            baseVal * power(baseVal, exponentVal - 1)
         } else {
             1
         }
