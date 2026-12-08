@@ -15,35 +15,15 @@ data class ImageSize(val width: Int, val height: Int) {
      * - The shorter side is rounded to the nearest pixel, and is never less than 1.
      */
     fun fitWithin(maxEdge: Int): ImageSize {
-        val maxSize: Int
-        val minSize: Int
-        val isHeightMax: Boolean
-        if (this.height >= this.width) {
-            maxSize = this.height
-            minSize = this.width
-            isHeightMax = true
-        } else {
-            maxSize = this.width
-            minSize = this.height
-            isHeightMax = false
-        }
+        val longerSide = maxOf(width, height)
+        if (longerSide <= maxEdge) return this
 
-        if (maxSize <= maxEdge) {
-            return this
-        } else {
-            val ratio = maxSize.toFloat() / maxEdge.toFloat()
-            val scaledMax = (maxSize / ratio).roundToInt()
-            var scaledMin = (minSize / ratio).roundToInt()
-            if (scaledMin == 0) {
-                scaledMin = 1
-            }
-
-            return if (isHeightMax) {
-                ImageSize(width = scaledMin, height = scaledMax)
-            } else {
-                ImageSize(width = scaledMax, height = scaledMin)
-            }
-        }
+        // The same factor for both sides keeps the shape. Double, because Float's seven digits can nudge a rounding.
+        val scale = maxEdge.toDouble() / longerSide
+        return ImageSize(
+            width = (width * scale).roundToInt().coerceAtLeast(1),
+            height = (height * scale).roundToInt().coerceAtLeast(1),
+        )
     }
 
     /**
