@@ -1,7 +1,5 @@
 package com.ryanthink.closbotkt.data.menu
 
-import kotlin.math.floor
-import kotlin.math.log2
 import kotlin.math.roundToInt
 
 /**
@@ -58,20 +56,6 @@ data class ImageSize(val width: Int, val height: Int) {
      */
     fun sampleSizeFor(maxEdge: Int): Int {
         val maxSize = this.height.coerceAtLeast(this.width)
-        if (maxEdge >= maxSize) {
-            return 1
-        }
-
-        val ratio = maxSize.toFloat() / maxEdge.toFloat()
-        val powerOfTwo = floor(log2(ratio)).toInt()
-        return power(2, powerOfTwo)
-    }
-
-    fun power(baseVal: Int, exponentVal: Int): Int {
-        return if (exponentVal != 0) {
-            baseVal * power(baseVal, exponentVal - 1)
-        } else {
-            1
-        }
+        return Integer.highestOneBit(maxSize / maxEdge).coerceAtLeast(1)
     }
 }
