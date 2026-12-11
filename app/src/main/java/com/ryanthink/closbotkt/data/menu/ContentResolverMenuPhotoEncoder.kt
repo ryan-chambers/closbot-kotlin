@@ -1,7 +1,12 @@
 package com.ryanthink.closbotkt.data.menu
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import androidx.core.net.toUri
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.ByteArrayOutputStream
+import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -18,7 +23,17 @@ class ContentResolverMenuPhotoEncoder @Inject constructor(@ApplicationContext pr
     // Reading, decoding and compressing all block their thread, so none of it may run on the main thread. withContext
     // moves the block to a background thread, suspends the caller until it finishes, and hands back its last value.
     override suspend fun encode(source: String): ByteArray =
-        withContext(Dispatchers.IO) { TODO("Decode, orient, shrink and compress the photo") }
+        withContext(Dispatchers.IO) {
+            //            TODO("Decode, orient, shrink and compress the photo")
+            val input =
+                context.contentResolver.openInputStream(source.toUri())
+                    ?: throw IOException("Could not open input stream")
+            val bitmap = BitmapFactory.decodeStream(input)
+
+            val bitmapOutputStream = ByteArrayOutputStream()
+            bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, bitmapOutputStream)
+            bitmapOutputStream.toByteArray()
+        }
 
     companion object {
         /** The longest side, in pixels, of the photo that is sent. */
