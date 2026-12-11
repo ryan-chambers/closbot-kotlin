@@ -3,6 +3,8 @@ package com.ryanthink.closbotkt.data.menu
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Decodes the photo with `BitmapFactory` (reading it through the [android.content.ContentResolver], like
@@ -13,7 +15,10 @@ import javax.inject.Inject
 class ContentResolverMenuPhotoEncoder @Inject constructor(@ApplicationContext private val context: Context) :
     MenuPhotoEncoder {
 
-    override suspend fun encode(source: String): ByteArray = TODO("Decode, orient, shrink and compress the photo")
+    // Reading, decoding and compressing all block their thread, so none of it may run on the main thread. withContext
+    // moves the block to a background thread, suspends the caller until it finishes, and hands back its last value.
+    override suspend fun encode(source: String): ByteArray =
+        withContext(Dispatchers.IO) { TODO("Decode, orient, shrink and compress the photo") }
 
     companion object {
         /** The longest side, in pixels, of the photo that is sent. */
