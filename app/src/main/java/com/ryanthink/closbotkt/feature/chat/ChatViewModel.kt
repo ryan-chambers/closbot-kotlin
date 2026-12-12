@@ -11,6 +11,7 @@ import com.ryanthink.closbotkt.data.settings.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.IOException
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -96,6 +97,8 @@ constructor(
                 _uiState.update {
                     it.copy(messages = it.messages + ChatMessage(text = recommendation, sender = ChatSender.ASSISTANT))
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (_: IOException) {
                 // TODO log error
                 _uiState.update {
@@ -110,6 +113,7 @@ constructor(
                 _uiState.update {
                     it.copy(isWaiting = false)
                 }
+                cameraFiles.discard(source)
             }
         }
     }
