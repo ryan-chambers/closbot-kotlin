@@ -4,6 +4,7 @@ TODO
     - remove redundant properties
     - use markdown version
 - update AGP
+- log error with Timber
 
 DONE
 - move code out of ~/Documents
