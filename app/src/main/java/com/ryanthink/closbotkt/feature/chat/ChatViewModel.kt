@@ -3,11 +3,13 @@ package com.ryanthink.closbotkt.feature.chat
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ryanthink.closbotkt.data.assistant.NoWinesOnMenuException
 import com.ryanthink.closbotkt.data.assistant.WineAssistantRepository
 import com.ryanthink.closbotkt.data.menu.MenuPhotoEncoder
 import com.ryanthink.closbotkt.data.notes.CameraPhotoFiles
 import com.ryanthink.closbotkt.data.settings.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -76,7 +78,40 @@ constructor(
      * the conversation. Ignored while another request is in progress.
      */
     fun onMenuPhotoPicked(source: String) {
-        TODO("Recommend from the menu photo")
+        if (_uiState.value.isWaiting) {
+            return
+        }
+
+        _uiState.update {
+            it.copy(
+                isWaiting = true,
+                error = null,
+            )
+        }
+
+        viewModelScope.launch {
+            try {
+                val wineMenuJpeg = menuPhotoEncoder.encode(source)
+                val recommendation = repository.recommendFromMenu(wineMenuJpeg)
+                _uiState.update {
+                    it.copy(messages = it.messages + ChatMessage(text = recommendation, sender = ChatSender.ASSISTANT))
+                }
+            } catch (_: IOException) {
+                // TODO log error
+                _uiState.update {
+                    it.copy(error = ChatError.SOMETHING_WENT_WRONG)
+                }
+            } catch (_: NoWinesOnMenuException) {
+                // TODO log error
+                _uiState.update {
+                    it.copy(error = ChatError.NO_WINES_ON_MENU)
+                }
+            } finally {
+                _uiState.update {
+                    it.copy(isWaiting = false)
+                }
+            }
+        }
     }
 
     /**
