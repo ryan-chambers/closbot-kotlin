@@ -16,8 +16,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -129,6 +132,12 @@ fun ChatContent(
                 onValueChange = { draft = it },
                 modifier = Modifier.weight(1f),
                 placeholder = { Text(stringResource(R.string.chat_input_hint)) },
+                trailingIcon = {
+                    IconButton(onClick = { onTakeMenuPhoto() }) {
+                        // TOOD need camera icon
+                        Icons.Outlined.Menu
+                    }
+                },
             )
             Button(
                 onClick = {
