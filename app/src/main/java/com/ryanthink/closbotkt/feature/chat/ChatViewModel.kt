@@ -9,7 +9,6 @@ import com.ryanthink.closbotkt.data.menu.MenuPhotoEncoder
 import com.ryanthink.closbotkt.data.notes.CameraPhotoFiles
 import com.ryanthink.closbotkt.data.settings.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -80,6 +79,7 @@ constructor(
      */
     fun onMenuPhotoPicked(source: String) {
         if (_uiState.value.isWaiting) {
+            cameraFiles.discard(source)
             return
         }
 
@@ -99,15 +99,15 @@ constructor(
                 }
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: IOException) {
-                // TODO log error
-                _uiState.update {
-                    it.copy(error = ChatError.SOMETHING_WENT_WRONG)
-                }
             } catch (_: NoWinesOnMenuException) {
                 // TODO log error
                 _uiState.update {
                     it.copy(error = ChatError.NO_WINES_ON_MENU)
+                }
+            } catch (_: Exception) {
+                // TODO log error
+                _uiState.update {
+                    it.copy(error = ChatError.SOMETHING_WENT_WRONG)
                 }
             } finally {
                 _uiState.update {
