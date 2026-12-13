@@ -1,10 +1,10 @@
 TODO
-- more experimenting with suspend vs. flow. How similar are they to Promise vs. Observable?
+- update AGP
+- log error with Timber
 - lib.versions.toml:
     - remove redundant properties
     - use markdown version
-- update AGP
-- log error with Timber
+- more experimenting with suspend vs. flow. How similar are they to Promise vs. Observable?
 
 DONE
 - move code out of ~/Documents
