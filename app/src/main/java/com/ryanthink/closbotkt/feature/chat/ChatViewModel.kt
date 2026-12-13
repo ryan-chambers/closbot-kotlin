@@ -123,7 +123,10 @@ constructor(
      * `AddNoteViewModel.onTakePhotoRequested`, including keeping the target in the [SavedStateHandle].
      */
     fun onTakeMenuPhotoRequested(): String {
-        TODO("Create a camera target and remember it")
+        savedStateHandle.remove<String>(PENDING_CAMERA_TARGET)?.let(cameraFiles::discard)
+        val target = cameraFiles.createTarget()
+        savedStateHandle[PENDING_CAMERA_TARGET] = target
+        return target
     }
 
     /** The camera's answer: [taken] is false if the user backed out without taking a photo. */
@@ -135,5 +138,9 @@ constructor(
         val assistantMessage = ChatMessage(reply, ChatSender.ASSISTANT)
         val history = if (replace) messages.dropLast(1) else messages
         return copy(messages = history + assistantMessage)
+    }
+
+    private companion object {
+        const val PENDING_CAMERA_TARGET = "pending_camera_target"
     }
 }
