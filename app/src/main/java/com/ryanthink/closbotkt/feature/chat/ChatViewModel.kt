@@ -131,7 +131,8 @@ constructor(
 
     /** The camera's answer: [taken] is false if the user backed out without taking a photo. */
     fun onMenuPhotoTaken(taken: Boolean) {
-        TODO("Recommend from the captured photo, or discard it")
+        val target = savedStateHandle.remove<String>(PENDING_CAMERA_TARGET) ?: return
+        if (taken) onMenuPhotoPicked(target) else cameraFiles.discard(target)
     }
 
     private fun ChatUiState.withAssistantReply(reply: String, replace: Boolean): ChatUiState {
