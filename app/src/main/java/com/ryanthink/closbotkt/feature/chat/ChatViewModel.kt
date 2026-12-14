@@ -1,11 +1,16 @@
 package com.ryanthink.closbotkt.feature.chat
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ryanthink.closbotkt.data.assistant.NoWinesOnMenuException
 import com.ryanthink.closbotkt.data.assistant.WineAssistantRepository
+import com.ryanthink.closbotkt.data.menu.MenuPhotoEncoder
+import com.ryanthink.closbotkt.data.notes.CameraPhotoFiles
 import com.ryanthink.closbotkt.data.settings.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,7 +21,13 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class ChatViewModel
 @Inject
-constructor(private val repository: WineAssistantRepository, private val settings: SettingsRepository) : ViewModel() {
+constructor(
+    private val repository: WineAssistantRepository,
+    private val settings: SettingsRepository,
+    private val menuPhotoEncoder: MenuPhotoEncoder,
+    private val cameraFiles: CameraPhotoFiles,
+    private val savedStateHandle: SavedStateHandle,
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ChatUiState())
     val uiState: StateFlow<ChatUiState> = _uiState.asStateFlow()
@@ -43,7 +54,7 @@ constructor(private val repository: WineAssistantRepository, private val setting
             it.copy(
                 messages = it.messages + ChatMessage(message, ChatSender.USER),
                 isWaiting = true,
-                hasError = false,
+                error = null,
             )
         }
 
@@ -51,7 +62,9 @@ constructor(private val repository: WineAssistantRepository, private val setting
             var replyStarted = false
             repository
                 .invokeChat(message)
-                .catch { _uiState.update { state -> state.copy(isWaiting = false, hasError = true) } }
+                .catch {
+                    _uiState.update { state -> state.copy(isWaiting = false, error = ChatError.SOMETHING_WENT_WRONG) }
+                }
                 .collect { reply ->
                     _uiState.update { it.withAssistantReply(reply, replace = replyStarted) }
                     replyStarted = true
@@ -60,9 +73,75 @@ constructor(private val repository: WineAssistantRepository, private val setting
         }
     }
 
+    /**
+     * Asks the assistant to recommend from the menu photo at [source] (a content URI as text), and adds its answer to
+     * the conversation. Ignored while another request is in progress.
+     */
+    fun onMenuPhotoPicked(source: String) {
+        if (_uiState.value.isWaiting) {
+            cameraFiles.discard(source)
+            return
+        }
+
+        _uiState.update {
+            it.copy(
+                isWaiting = true,
+                error = null,
+            )
+        }
+
+        viewModelScope.launch {
+            try {
+                val wineMenuJpeg = menuPhotoEncoder.encode(source)
+                val recommendation = repository.recommendFromMenu(wineMenuJpeg)
+                _uiState.update {
+                    it.copy(messages = it.messages + ChatMessage(text = recommendation, sender = ChatSender.ASSISTANT))
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: NoWinesOnMenuException) {
+                // TODO log error
+                _uiState.update {
+                    it.copy(error = ChatError.NO_WINES_ON_MENU)
+                }
+            } catch (_: Exception) {
+                // TODO log error
+                _uiState.update {
+                    it.copy(error = ChatError.SOMETHING_WENT_WRONG)
+                }
+            } finally {
+                _uiState.update {
+                    it.copy(isWaiting = false)
+                }
+                cameraFiles.discard(source)
+            }
+        }
+    }
+
+    /**
+     * Prepares a file for the camera and returns its URI for the screen to launch the camera with. Works like
+     * `AddNoteViewModel.onTakePhotoRequested`, including keeping the target in the [SavedStateHandle].
+     */
+    fun onTakeMenuPhotoRequested(): String {
+        savedStateHandle.remove<String>(PENDING_CAMERA_TARGET)?.let(cameraFiles::discard)
+        val target = cameraFiles.createTarget()
+        savedStateHandle[PENDING_CAMERA_TARGET] = target
+        return target
+    }
+
+    /** The camera's answer: [taken] is false if the user backed out without taking a photo. */
+    fun onMenuPhotoTaken(taken: Boolean) {
+        val target = savedStateHandle.remove<String>(PENDING_CAMERA_TARGET) ?: return
+        if (taken) onMenuPhotoPicked(target) else cameraFiles.discard(target)
+    }
+
     private fun ChatUiState.withAssistantReply(reply: String, replace: Boolean): ChatUiState {
         val assistantMessage = ChatMessage(reply, ChatSender.ASSISTANT)
         val history = if (replace) messages.dropLast(1) else messages
         return copy(messages = history + assistantMessage)
+    }
+
+    private companion object {
+        const val PENDING_CAMERA_TARGET = "pending_camera_target"
     }
 }

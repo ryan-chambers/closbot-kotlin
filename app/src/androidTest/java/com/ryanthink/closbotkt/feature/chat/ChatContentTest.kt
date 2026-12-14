@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -23,6 +24,8 @@ class ChatContentTest {
 
     private val sent = mutableListOf<String>()
     private val burgundyChanges = mutableListOf<Boolean>()
+    private var pickMenuPhotoClicks = 0
+    private var takeMenuPhotoClicks = 0
 
     private fun text(id: Int) = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 
@@ -33,6 +36,8 @@ class ChatContentTest {
                     state = state,
                     onSendMessage = { sent += it },
                     onBurgundyFocusChange = { burgundyChanges += it },
+                    onPickMenuPhoto = { pickMenuPhotoClicks++ },
+                    onTakeMenuPhoto = { takeMenuPhotoClicks++ },
                 )
             }
         }
@@ -93,9 +98,83 @@ class ChatContentTest {
 
     @Test
     fun showsAnErrorMessageWhenTheLastSendFailed() {
-        setContent(ChatUiState(hasError = true))
+        setContent(ChatUiState(error = ChatError.SOMETHING_WENT_WRONG))
 
         composeRule.onNodeWithText(text(R.string.chat_error)).assertIsDisplayed()
+    }
+
+    @Test
+    fun showsNoErrorWhenNothingWentWrong() {
+        setContent()
+
+        composeRule.onNodeWithText(text(R.string.chat_error)).assertDoesNotExist()
+        composeRule.onNodeWithText(text(R.string.chat_error_no_wines)).assertDoesNotExist()
+    }
+
+    @Test
+    fun saysSoWhenNoWinesWereFoundOnTheMenu() {
+        setContent(ChatUiState(error = ChatError.NO_WINES_ON_MENU))
+
+        composeRule.onNodeWithText(text(R.string.chat_error_no_wines)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.chat_error)).assertDoesNotExist()
+    }
+
+    // --- The menu photo ---
+
+    @Test
+    fun offersAMenuButton() {
+        setContent()
+
+        composeRule.onNodeWithContentDescription(text(R.string.chat_menu)).assertIsDisplayed().assertIsEnabled()
+    }
+
+    @Test
+    fun menuButtonIsDisabledWhileWaitingForAReply() {
+        setContent(ChatUiState(isWaiting = true))
+
+        composeRule.onNodeWithContentDescription(text(R.string.chat_menu)).assertIsNotEnabled()
+    }
+
+    @Test
+    fun theWaysToAddAPhotoAreHiddenUntilTheMenuButtonIsTapped() {
+        setContent()
+
+        composeRule.onNodeWithText(text(R.string.chat_menu_take_photo)).assertDoesNotExist()
+        composeRule.onNodeWithText(text(R.string.chat_menu_choose_photo)).assertDoesNotExist()
+    }
+
+    @Test
+    fun tappingMenuOffersToTakeOrChooseAPhoto() {
+        setContent()
+
+        composeRule.onNodeWithContentDescription(text(R.string.chat_menu)).performClick()
+
+        composeRule.onNodeWithText(text(R.string.chat_menu_take_photo)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.chat_menu_choose_photo)).assertIsDisplayed()
+    }
+
+    @Test
+    fun choosingFromTheLibraryReportsItAndClosesTheChoices() {
+        setContent()
+        composeRule.onNodeWithContentDescription(text(R.string.chat_menu)).performClick()
+
+        composeRule.onNodeWithText(text(R.string.chat_menu_choose_photo)).performClick()
+
+        assertEquals(1, pickMenuPhotoClicks)
+        assertEquals(0, takeMenuPhotoClicks)
+        composeRule.onNodeWithText(text(R.string.chat_menu_choose_photo)).assertDoesNotExist()
+    }
+
+    @Test
+    fun takingAPhotoReportsItAndClosesTheChoices() {
+        setContent()
+        composeRule.onNodeWithContentDescription(text(R.string.chat_menu)).performClick()
+
+        composeRule.onNodeWithText(text(R.string.chat_menu_take_photo)).performClick()
+
+        assertEquals(1, takeMenuPhotoClicks)
+        assertEquals(0, pickMenuPhotoClicks)
+        composeRule.onNodeWithText(text(R.string.chat_menu_take_photo)).assertDoesNotExist()
     }
 
     @Test

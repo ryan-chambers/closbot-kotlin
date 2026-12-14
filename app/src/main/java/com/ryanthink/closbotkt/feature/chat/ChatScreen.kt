@@ -1,5 +1,9 @@
 package com.ryanthink.closbotkt.feature.chat
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
+import androidx.activity.result.contract.ActivityResultContracts.TakePicture
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,8 +20,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -34,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mikepenz.markdown.m3.Markdown
@@ -47,10 +58,22 @@ fun ChatScreen(
     viewModel: ChatViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+
+    val photoPicker =
+        rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
+            if (uri != null) viewModel.onMenuPhotoPicked(uri.toString())
+        }
+    val camera =
+        rememberLauncherForActivityResult(TakePicture()) { taken ->
+            viewModel.onMenuPhotoTaken(taken)
+        }
+
     ChatContent(
         state = state,
         onSendMessage = viewModel::onSendMessage,
         onBurgundyFocusChange = viewModel::onBurgundyFocusChange,
+        onPickMenuPhoto = { photoPicker.launch(input = PickVisualMediaRequest(mediaType = PickVisualMedia.ImageOnly)) },
+        onTakeMenuPhoto = { camera.launch(input = viewModel.onTakeMenuPhotoRequested().toUri()) },
         modifier = modifier,
     )
 }
@@ -61,10 +84,13 @@ fun ChatContent(
     state: ChatUiState,
     onSendMessage: (String) -> Unit,
     onBurgundyFocusChange: (Boolean) -> Unit,
+    onPickMenuPhoto: () -> Unit,
+    onTakeMenuPhoto: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // The draft is UI element state, not screen state, so it stays here rather than in the ViewModel.
     var draft by rememberSaveable { mutableStateOf("") }
+    var expanded by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
 
     // Index of the last row: the greeting, then each message, then the waiting indicator if shown.
@@ -100,9 +126,15 @@ fun ChatContent(
             }
         }
 
-        if (state.hasError) {
+        state.error?.let { error ->
             Text(
-                text = stringResource(R.string.chat_error),
+                text =
+                    stringResource(
+                        when (error) {
+                            ChatError.SOMETHING_WENT_WRONG -> R.string.chat_error
+                            ChatError.NO_WINES_ON_MENU -> R.string.chat_error_no_wines
+                        }
+                    ),
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
@@ -118,6 +150,30 @@ fun ChatContent(
                 onValueChange = { draft = it },
                 modifier = Modifier.weight(1f),
                 placeholder = { Text(stringResource(R.string.chat_input_hint)) },
+                trailingIcon = {
+                    Box {
+                        IconButton(onClick = { expanded = true }, enabled = !state.isWaiting) {
+                            // TODO need camera icon
+                            Icon(Icons.Outlined.Menu, contentDescription = stringResource(R.string.chat_menu))
+                        }
+                        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.chat_menu_take_photo)) },
+                                onClick = {
+                                    expanded = false
+                                    onTakeMenuPhoto()
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.chat_menu_choose_photo)) },
+                                onClick = {
+                                    expanded = false
+                                    onPickMenuPhoto()
+                                },
+                            )
+                        }
+                    }
+                },
             )
             Button(
                 onClick = {
