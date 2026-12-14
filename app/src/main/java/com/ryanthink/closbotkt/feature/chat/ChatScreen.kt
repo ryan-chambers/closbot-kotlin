@@ -1,5 +1,9 @@
 package com.ryanthink.closbotkt.feature.chat
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
+import androidx.activity.result.contract.ActivityResultContracts.TakePicture
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +24,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -37,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mikepenz.markdown.m3.Markdown
@@ -50,13 +58,22 @@ fun ChatScreen(
     viewModel: ChatViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+
+    val photoPicker =
+        rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
+            if (uri != null) viewModel.onMenuPhotoPicked(uri.toString())
+        }
+    val camera =
+        rememberLauncherForActivityResult(TakePicture()) { taken ->
+            viewModel.onMenuPhotoTaken(taken)
+        }
+
     ChatContent(
         state = state,
         onSendMessage = viewModel::onSendMessage,
         onBurgundyFocusChange = viewModel::onBurgundyFocusChange,
-        // TODO wire these to the Photo Picker and camera launchers, as AddNoteScreen does.
-        onPickMenuPhoto = {},
-        onTakeMenuPhoto = {},
+        onPickMenuPhoto = { photoPicker.launch(input = PickVisualMediaRequest(mediaType = PickVisualMedia.ImageOnly)) },
+        onTakeMenuPhoto = { camera.launch(input = viewModel.onTakeMenuPhotoRequested().toUri()) },
         modifier = modifier,
     )
 }
@@ -73,6 +90,7 @@ fun ChatContent(
 ) {
     // The draft is UI element state, not screen state, so it stays here rather than in the ViewModel.
     var draft by rememberSaveable { mutableStateOf("") }
+    var expanded by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
 
     // Index of the last row: the greeting, then each message, then the waiting indicator if shown.
@@ -133,9 +151,27 @@ fun ChatContent(
                 modifier = Modifier.weight(1f),
                 placeholder = { Text(stringResource(R.string.chat_input_hint)) },
                 trailingIcon = {
-                    IconButton(onClick = { onTakeMenuPhoto() }) {
-                        // TOOD need camera icon
-                        Icons.Outlined.Menu
+                    Box {
+                        IconButton(onClick = { expanded = true }, enabled = !state.isWaiting) {
+                            // TODO need camera icon
+                            Icon(Icons.Outlined.Menu, contentDescription = stringResource(R.string.chat_menu))
+                        }
+                        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.chat_menu_take_photo)) },
+                                onClick = {
+                                    expanded = false
+                                    onTakeMenuPhoto()
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.chat_menu_choose_photo)) },
+                                onClick = {
+                                    expanded = false
+                                    onPickMenuPhoto()
+                                },
+                            )
+                        }
                     }
                 },
             )
