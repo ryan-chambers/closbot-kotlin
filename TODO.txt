@@ -1,5 +1,4 @@
 TODO
-- update AGP
 - log error with Timber
 - lib.versions.toml:
     - remove redundant properties
@@ -10,3 +9,4 @@ DONE
 - move code out of ~/Documents
 - how to handle markdown returned by chat response
 - create command-line integration test for OpenAI chat integration
+- update AGP
