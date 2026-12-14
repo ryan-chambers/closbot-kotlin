@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -124,14 +125,14 @@ class ChatContentTest {
     fun offersAMenuButton() {
         setContent()
 
-        composeRule.onNodeWithText(text(R.string.chat_menu)).assertIsDisplayed().assertIsEnabled()
+        composeRule.onNodeWithContentDescription(text(R.string.chat_menu)).assertIsDisplayed().assertIsEnabled()
     }
 
     @Test
     fun menuButtonIsDisabledWhileWaitingForAReply() {
         setContent(ChatUiState(isWaiting = true))
 
-        composeRule.onNodeWithText(text(R.string.chat_menu)).assertIsNotEnabled()
+        composeRule.onNodeWithContentDescription(text(R.string.chat_menu)).assertIsNotEnabled()
     }
 
     @Test
@@ -146,7 +147,7 @@ class ChatContentTest {
     fun tappingMenuOffersToTakeOrChooseAPhoto() {
         setContent()
 
-        composeRule.onNodeWithText(text(R.string.chat_menu)).performClick()
+        composeRule.onNodeWithContentDescription(text(R.string.chat_menu)).performClick()
 
         composeRule.onNodeWithText(text(R.string.chat_menu_take_photo)).assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.chat_menu_choose_photo)).assertIsDisplayed()
@@ -155,7 +156,7 @@ class ChatContentTest {
     @Test
     fun choosingFromTheLibraryReportsItAndClosesTheChoices() {
         setContent()
-        composeRule.onNodeWithText(text(R.string.chat_menu)).performClick()
+        composeRule.onNodeWithContentDescription(text(R.string.chat_menu)).performClick()
 
         composeRule.onNodeWithText(text(R.string.chat_menu_choose_photo)).performClick()
 
@@ -167,7 +168,7 @@ class ChatContentTest {
     @Test
     fun takingAPhotoReportsItAndClosesTheChoices() {
         setContent()
-        composeRule.onNodeWithText(text(R.string.chat_menu)).performClick()
+        composeRule.onNodeWithContentDescription(text(R.string.chat_menu)).performClick()
 
         composeRule.onNodeWithText(text(R.string.chat_menu_take_photo)).performClick()
 
