@@ -1,16 +1,23 @@
 package com.ryanthink.closbotkt.feature.chat
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.text.input.ImeAction
 import androidx.test.platform.app.InstrumentationRegistry
 import com.ryanthink.closbotkt.R
 import com.ryanthink.closbotkt.ui.theme.ClosBotTheme
@@ -24,16 +31,18 @@ class ChatContentTest {
 
     private val sent = mutableListOf<String>()
     private val burgundyChanges = mutableListOf<Boolean>()
+    private val uiState = mutableStateOf(ChatUiState())
     private var pickMenuPhotoClicks = 0
     private var takeMenuPhotoClicks = 0
 
     private fun text(id: Int) = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 
     private fun setContent(state: ChatUiState = ChatUiState()) {
+        uiState.value = state
         composeRule.setContent {
             ClosBotTheme {
                 ChatContent(
-                    state = state,
+                    state = uiState.value,
                     onSendMessage = { sent += it },
                     onBurgundyFocusChange = { burgundyChanges += it },
                     onPickMenuPhoto = { pickMenuPhotoClicks++ },
@@ -66,34 +75,72 @@ class ChatContentTest {
         composeRule.onNodeWithText("Try a Pinot Noir.").assertIsDisplayed()
     }
 
+    // --- Sending with the keyboard ---
+    // There is no Send button: the keyboard's action key sends the message. That key cannot be disabled, so the
+    // screen itself must refuse to send when there is nothing to send or a reply is still on its way.
+
+    private fun type(text: String) = composeRule.onNodeWithText(text(R.string.chat_input_hint)).performTextInput(text)
+
+    private fun pressKeyboardSend() = composeRule.onNode(hasSetTextAction()).performImeAction()
+
     @Test
-    fun sendIsDisabledUntilTheUserTypesSomething() {
+    fun theKeyboardsActionKeyIsSend() {
         setContent()
 
-        composeRule.onNodeWithText(text(R.string.chat_send)).assertIsNotEnabled()
-        composeRule.onNodeWithText(text(R.string.chat_input_hint)).performTextInput("Hi")
-        composeRule.onNodeWithText(text(R.string.chat_send)).assertIsEnabled()
+        composeRule
+            .onNode(hasSetTextAction())
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.ImeAction, ImeAction.Send))
     }
 
     @Test
-    fun sendingReportsTheTextAndClearsTheField() {
+    fun thereIsNoSendButton() {
         setContent()
 
-        composeRule.onNodeWithText(text(R.string.chat_input_hint)).performTextInput("Hi")
-        composeRule.onNodeWithText(text(R.string.chat_send)).performClick()
+        composeRule.onNodeWithText("Send").assertDoesNotExist()
+    }
+
+    @Test
+    fun theKeyboardsSendKeyReportsTheTextAndClearsTheField() {
+        setContent()
+        type("Hi")
+
+        pressKeyboardSend()
 
         assertEquals(listOf("Hi"), sent)
         composeRule.onNodeWithText("Hi").assertDoesNotExist()
-        composeRule.onNodeWithText(text(R.string.chat_send)).assertIsNotEnabled()
     }
 
     @Test
-    fun sendIsDisabledWhileWaitingForAReply() {
+    fun theKeyboardsSendKeyDoesNothingWhileTheFieldIsBlank() {
+        setContent()
+        type("   ")
+
+        pressKeyboardSend()
+
+        assertEquals(emptyList<String>(), sent)
+    }
+
+    @Test
+    fun theKeyboardsSendKeyKeepsTheDraftWhileWaitingForAReply() {
         setContent(ChatUiState(isWaiting = true))
+        type("Hi")
 
-        composeRule.onNodeWithText(text(R.string.chat_input_hint)).performTextInput("Hi")
+        pressKeyboardSend()
 
-        composeRule.onNodeWithText(text(R.string.chat_send)).assertIsNotEnabled()
+        assertEquals(emptyList<String>(), sent)
+        composeRule.onNodeWithText("Hi").assertIsDisplayed()
+    }
+
+    @Test
+    fun aDraftKeptWhileWaitingCanBeSentOnceTheReplyArrives() {
+        setContent(ChatUiState(isWaiting = true))
+        type("Hi")
+        pressKeyboardSend()
+
+        uiState.value = ChatUiState(isWaiting = false)
+        pressKeyboardSend()
+
+        assertEquals(listOf("Hi"), sent)
     }
 
     @Test

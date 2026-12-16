@@ -28,7 +28,6 @@
 
     <string name="chat_greeting">Hello! Ask me anything about wine.</string>
     <string name="chat_input_hint">Ask about a wine</string>
-    <string name="chat_send">Send</string>
     <string name="chat_error">Something went wrong. Please try again.</string>
     <string name="chat_burgundy_focus">Focus on Burgundy?</string>
     <string name="chat_error_no_wines">I couldn\'t find any wines on that menu. Try a closer, clearer photo.</string>
