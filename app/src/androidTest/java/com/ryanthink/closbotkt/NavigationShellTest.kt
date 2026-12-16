@@ -1,8 +1,10 @@
 package com.ryanthink.closbotkt
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import dagger.hilt.android.testing.HiltAndroidTest
 import org.junit.Test
@@ -41,7 +43,7 @@ class NavigationShellTest : HiltComposeTest() {
     @Test
     fun switchingTabsKeepsTheChatConversation() {
         composeRule.onNodeWithText(text(R.string.chat_input_hint)).performTextInput("What pairs with duck?")
-        composeRule.onNodeWithText(text(R.string.chat_send)).performClick()
+        composeRule.onNode(hasSetTextAction()).performImeAction()
         composeRule.onNodeWithText("What pairs with duck?").assertIsDisplayed()
 
         composeRule.onNodeWithText(text(R.string.nav_vintage)).performClick()
