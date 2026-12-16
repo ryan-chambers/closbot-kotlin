@@ -20,9 +20,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Menu
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -43,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -150,6 +152,16 @@ fun ChatContent(
                 onValueChange = { draft = it },
                 modifier = Modifier.weight(1f),
                 placeholder = { Text(stringResource(R.string.chat_input_hint)) },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                keyboardActions =
+                    KeyboardActions(
+                        onSend = {
+                            if (draft.isNotEmpty() && !state.isWaiting) {
+                                onSendMessage(draft)
+                                draft = ""
+                            }
+                        }
+                    ),
                 trailingIcon = {
                     Box {
                         IconButton(onClick = { expanded = true }, enabled = !state.isWaiting) {
@@ -175,15 +187,6 @@ fun ChatContent(
                     }
                 },
             )
-            Button(
-                onClick = {
-                    onSendMessage(draft)
-                    draft = ""
-                },
-                enabled = draft.isNotBlank() && !state.isWaiting,
-            ) {
-                Text(stringResource(R.string.chat_send))
-            }
         }
     }
 }
