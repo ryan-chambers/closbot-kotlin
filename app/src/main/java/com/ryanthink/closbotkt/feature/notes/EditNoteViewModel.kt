@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import timber.log.Timber
 
 @HiltViewModel
 class EditNoteViewModel
@@ -86,9 +87,9 @@ constructor(
                     try {
                         repository.deleteNote(current)
                         editing { it.copy(isBusy = false, isFinished = true) }
-                    } catch (_: IOException) {
+                    } catch (e: IOException) {
                         editing { it.copy(hasError = true, isBusy = false) }
-                        // TODO log exception
+                        Timber.e(e)
                     }
                 }
             }
