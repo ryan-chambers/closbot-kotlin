@@ -45,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -142,52 +143,50 @@ fun ChatContent(
             )
         }
 
-        Row(
+        OutlinedTextField(
+            value = draft,
+            onValueChange = { draft = it },
             modifier = Modifier.fillMaxWidth().padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            OutlinedTextField(
-                value = draft,
-                onValueChange = { draft = it },
-                modifier = Modifier.weight(1f),
-                placeholder = { Text(stringResource(R.string.chat_input_hint)) },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                keyboardActions =
-                    KeyboardActions(
-                        onSend = {
-                            if (draft.trim().isNotEmpty() && !state.isWaiting) {
-                                onSendMessage(draft)
-                                draft = ""
-                            }
-                        }
-                    ),
-                trailingIcon = {
-                    Box {
-                        IconButton(onClick = { expanded = true }, enabled = !state.isWaiting) {
-                            // TODO need camera icon
-                            Icon(Icons.Outlined.Menu, contentDescription = stringResource(R.string.chat_menu))
-                        }
-                        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.chat_menu_take_photo)) },
-                                onClick = {
-                                    expanded = false
-                                    onTakeMenuPhoto()
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.chat_menu_choose_photo)) },
-                                onClick = {
-                                    expanded = false
-                                    onPickMenuPhoto()
-                                },
-                            )
+            placeholder = { Text(stringResource(R.string.chat_input_hint)) },
+            keyboardOptions =
+                KeyboardOptions(
+                    imeAction = ImeAction.Send,
+                    capitalization = KeyboardCapitalization.Sentences,
+                ),
+            keyboardActions =
+                KeyboardActions(
+                    onSend = {
+                        if (draft.isNotBlank() && !state.isWaiting) {
+                            onSendMessage(draft)
+                            draft = ""
                         }
                     }
-                },
-            )
-        }
+                ),
+            trailingIcon = {
+                Box {
+                    IconButton(onClick = { expanded = true }, enabled = !state.isWaiting) {
+                        // TODO need camera icon
+                        Icon(Icons.Outlined.Menu, contentDescription = stringResource(R.string.chat_menu))
+                    }
+                    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.chat_menu_take_photo)) },
+                            onClick = {
+                                expanded = false
+                                onTakeMenuPhoto()
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.chat_menu_choose_photo)) },
+                            onClick = {
+                                expanded = false
+                                onPickMenuPhoto()
+                            },
+                        )
+                    }
+                }
+            },
+        )
     }
 }
 
