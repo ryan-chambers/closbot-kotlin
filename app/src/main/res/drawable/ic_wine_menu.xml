@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    A wine list: a page with a heading and four lines, each with a bullet. Redrawn from the old app's wine-menu.svg
+    in one colour, so the theme tints it and it dims when its button is disabled.
+
+    The old SVG is a 64 x 64 canvas with the drawing in the middle half; this one is cropped to the drawing (a 48 x 48
+    window around the centre) so that it fills its 24dp box instead of looking small.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <group
+        android:translateX="-8"
+        android:translateY="-8">
+        <!-- The page outline -->
+        <path
+            android:pathData="M18,10H46A2,2 0 0 1 48,12V52A2,2 0 0 1 46,54H18A2,2 0 0 1 16,52V12A2,2 0 0 1 18,10Z"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="2" />
+        <!-- The heading bar -->
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M21,14H43A1,1 0 0 1 44,15V19A1,1 0 0 1 43,20H21A1,1 0 0 1 20,19V15A1,1 0 0 1 21,14Z" />
+        <!-- The four lines of text -->
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M20,24h18v2h-18ZM20,30h18v2h-18ZM20,36h18v2h-18ZM20,42h18v2h-18Z" />
+        <!-- The four bullets -->
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M42,25m-2,0a2,2 0 1,1 4,0a2,2 0 1,1 -4,0ZM42,31m-2,0a2,2 0 1,1 4,0a2,2 0 1,1 -4,0ZM42,37m-2,0a2,2 0 1,1 4,0a2,2 0 1,1 -4,0ZM42,43m-2,0a2,2 0 1,1 4,0a2,2 0 1,1 -4,0Z" />
+    </group>
+</vector>
