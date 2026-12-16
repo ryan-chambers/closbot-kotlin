@@ -156,7 +156,7 @@ fun ChatContent(
                 keyboardActions =
                     KeyboardActions(
                         onSend = {
-                            if (draft.isNotEmpty() && !state.isWaiting) {
+                            if (draft.trim().isNotEmpty() && !state.isWaiting) {
                                 onSendMessage(draft)
                                 draft = ""
                             }
