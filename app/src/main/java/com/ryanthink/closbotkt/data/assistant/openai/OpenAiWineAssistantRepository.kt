@@ -12,6 +12,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import timber.log.Timber
 
 /**
  * Real [WineAssistantRepository] backed by OpenAI's Responses API. Conversation state lives on OpenAI's servers: each
@@ -116,8 +117,9 @@ constructor(
             knowledge.contextFor(queries)
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
-            emptyList() // TODO log this exception
+        } catch (e: Exception) {
+            Timber.e(e, "Exception querying context")
+            emptyList()
         }
 
     private companion object {

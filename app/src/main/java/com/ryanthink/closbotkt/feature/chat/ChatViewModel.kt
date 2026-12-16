@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import timber.log.Timber
 
 @HiltViewModel
 class ChatViewModel
@@ -63,6 +64,7 @@ constructor(
             repository
                 .invokeChat(message)
                 .catch {
+                    Timber.e(it, "Caught exception invoking chat")
                     _uiState.update { state -> state.copy(isWaiting = false, error = ChatError.SOMETHING_WENT_WRONG) }
                 }
                 .collect { reply ->
@@ -99,13 +101,13 @@ constructor(
                 }
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: NoWinesOnMenuException) {
-                // TODO log error
+            } catch (e: NoWinesOnMenuException) {
+                Timber.e(e, "Menu recommendation failed")
                 _uiState.update {
                     it.copy(error = ChatError.NO_WINES_ON_MENU)
                 }
-            } catch (_: Exception) {
-                // TODO log error
+            } catch (e: Exception) {
+                Timber.e(e)
                 _uiState.update {
                     it.copy(error = ChatError.SOMETHING_WENT_WRONG)
                 }

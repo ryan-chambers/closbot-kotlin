@@ -1,8 +1,4 @@
 TODO
-- log error with Timber
-- lib.versions.toml:
-    - remove redundant properties
-    - use markdown version
 - more experimenting with suspend vs. flow. How similar are they to Promise vs. Observable?
 
 DONE
@@ -10,3 +6,6 @@ DONE
 - how to handle markdown returned by chat response
 - create command-line integration test for OpenAI chat integration
 - update AGP
+- lib.versions.toml:
+    - use markdown version
+- log error with Timber

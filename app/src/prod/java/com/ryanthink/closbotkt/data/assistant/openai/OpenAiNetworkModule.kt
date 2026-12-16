@@ -2,6 +2,7 @@ package com.ryanthink.closbotkt.data.assistant.openai
 
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
 import com.ryanthink.closbotkt.BuildConfig
+import com.ryanthink.closbotkt.data.addDebugHttpLogging
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -23,7 +24,10 @@ object OpenAiNetworkModule {
     @Singleton
     fun provideOpenAiApi(): OpenAiApi {
         val client =
-            OkHttpClient.Builder().addInterceptor(OpenAiAuthInterceptor(apiKey = BuildConfig.OPENAI_API_KEY)).build()
+            OkHttpClient.Builder()
+                .addInterceptor(OpenAiAuthInterceptor(apiKey = BuildConfig.OPENAI_API_KEY))
+                .addDebugHttpLogging()
+                .build()
         val json = Json { ignoreUnknownKeys = true }
         return Retrofit.Builder()
             .baseUrl(BASE_URL)
