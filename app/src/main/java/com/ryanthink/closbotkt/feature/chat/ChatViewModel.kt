@@ -3,6 +3,7 @@ package com.ryanthink.closbotkt.feature.chat
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ryanthink.closbotkt.data.assistant.CouldNotIdentifyBottleException
 import com.ryanthink.closbotkt.data.assistant.NoWinesOnMenuException
 import com.ryanthink.closbotkt.data.assistant.WineAssistantRepository
 import com.ryanthink.closbotkt.data.menu.PhotoEncoder
@@ -106,6 +107,11 @@ constructor(
                 }
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: CouldNotIdentifyBottleException) {
+                Timber.e(e, "Wine bottle photo could not be read")
+                _uiState.update {
+                    it.copy(error = ChatError.WINE_BOTTLE_NOT_READ)
+                }
             } finally {
                 _uiState.update {
                     it.copy(isWaiting = false)

@@ -95,15 +95,44 @@ constructor(
         return lines
     }
 
+    private suspend fun summarize(wines: List<String>, burgundyFocus: Boolean, contexts: List<WineContext>): String {
+        val recommendationResponse =
+            api.createResponse(
+                ResponsesApiRequest(
+                    model = MODEL,
+                    instructions = menuSummaryInstructions(burgundyFocus, contexts),
+                    input = wines.joinToString("\n"),
+                )
+            )
+        previousResponseId = recommendationResponse.id
+        return recommendationResponse.outputText() ?: error("OpenAI response had no reply text")
+    }
+
+    /**
+     * What the knowledge base knows about [queries], or nothing at all if the lookup fails: a recommendation without
+     * notes is better than no recommendation. A cancellation is never swallowed.
+     */
+    private suspend fun contextsOrEmpty(queries: List<String>): List<WineContext> =
+        try {
+            knowledge.contextFor(queries)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.e(e, "Exception querying context")
+            emptyList()
+        }
+
     override suspend fun describeWineBottle(photo: ByteArray): String {
-        // 1. OpenAI Service read wine bottle photo, use "read wine bottle prompt". Response
-        // should have "WineBottleInfo" format
         // 2. parse response into string
         // 3. if burgundy focused:
         //  a) embed vector
         //  b) query pinecone
         //  c) retrieve vintage info (not built in this app yet)
         // 4. Invoke OpenAI with describe wine prompt
+        return readWinelabel(photo)
+    }
+
+    private suspend fun readWinelabel(photo: ByteArray): String {
         val base64Photo = Base64.getEncoder().encodeToString(photo)
         val base64Url = "data:image/jpeg;base64,$base64Photo"
 
@@ -134,33 +163,6 @@ constructor(
         // TODO throw on empty response or parse failure
         return response
     }
-
-    private suspend fun summarize(wines: List<String>, burgundyFocus: Boolean, contexts: List<WineContext>): String {
-        val recommendationResponse =
-            api.createResponse(
-                ResponsesApiRequest(
-                    model = MODEL,
-                    instructions = menuSummaryInstructions(burgundyFocus, contexts),
-                    input = wines.joinToString("\n"),
-                )
-            )
-        previousResponseId = recommendationResponse.id
-        return recommendationResponse.outputText() ?: error("OpenAI response had no reply text")
-    }
-
-    /**
-     * What the knowledge base knows about [queries], or nothing at all if the lookup fails: a recommendation without
-     * notes is better than no recommendation. A cancellation is never swallowed.
-     */
-    private suspend fun contextsOrEmpty(queries: List<String>): List<WineContext> =
-        try {
-            knowledge.contextFor(queries)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.e(e, "Exception querying context")
-            emptyList()
-        }
 
     private companion object {
         const val MODEL = "gpt-4o-mini"

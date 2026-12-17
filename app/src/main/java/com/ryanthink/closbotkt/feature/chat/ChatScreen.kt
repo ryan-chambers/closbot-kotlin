@@ -150,6 +150,7 @@ fun ChatContent(
                         when (error) {
                             ChatError.SOMETHING_WENT_WRONG -> R.string.chat_error
                             ChatError.NO_WINES_ON_MENU -> R.string.chat_error_no_wines
+                            ChatError.WINE_BOTTLE_NOT_READ -> R.string.chat_wine_bottle_not_read
                         }
                     ),
                 color = MaterialTheme.colorScheme.error,

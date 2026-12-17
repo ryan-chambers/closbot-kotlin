@@ -14,6 +14,8 @@ enum class ChatError {
 
     /** The menu photo was read but no wines could be found on it. A clearer photo may help. */
     NO_WINES_ON_MENU,
+
+    WINE_BOTTLE_NOT_READ
 }
 
 data class ChatUiState(
