@@ -13,3 +13,10 @@ internal fun readWinePhotoPrompt(): String {
     """
         .trimIndent()
 }
+
+internal fun describeWinePrompt(wineLabel: String): String {
+    return """
+        Please summarize the wine for me, including any details that could be interesting for a sommelier. Please return text with only markdown formatting. The details of the bottle are as follows: $wineLabel
+    """
+        .trimIndent()
+}

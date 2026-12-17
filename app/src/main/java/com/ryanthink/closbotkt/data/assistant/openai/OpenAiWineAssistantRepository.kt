@@ -129,8 +129,21 @@ constructor(
         //  a) embed vector
         //  b) query pinecone
         //  c) retrieve vintage info (not built in this app yet)
-        // 4. Invoke OpenAI with describe wine prompt
-        return readWineLabel(photo)
+        val wineLabel = readWineLabel(photo)
+
+        val response =
+            api.createResponse(
+                ResponsesApiRequest(
+                    model = MODEL,
+                    instructions = describeWinePrompt(wineLabel),
+                    input = wineLabel,
+                    previousResponseId = previousResponseId,
+                )
+            )
+
+        previousResponseId = response.id
+
+        return response.outputText() ?: error("OpenAI response had no reply text")
     }
 
     private suspend fun readWineLabel(photo: ByteArray): String {
