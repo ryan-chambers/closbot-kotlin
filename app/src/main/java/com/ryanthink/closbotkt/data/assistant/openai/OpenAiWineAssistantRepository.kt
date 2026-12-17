@@ -63,18 +63,6 @@ constructor(
         return summarize(wines, burgundyFocus, contexts)
     }
 
-    override suspend fun describeWineBottle(photo: ByteArray): String {
-        // 1. OpenAI Service read wine bottle photo, use "read wine bottle prompt". Response
-        // should have "WineBottleInfo" format
-        // 2. parse response into string
-        // 3. if burgundy focused:
-        //  a) embed vector
-        //  b) query pinecone
-        //  c) retrieve vintage info (not built in this app yet)
-        // 4. Invoke OpenAI with describe wine prompt
-        return "Yo bro"
-    }
-
     private suspend fun readWines(photo: ByteArray): List<String> {
         val base64Photo = Base64.getEncoder().encodeToString(photo)
         val base64Url = "data:image/jpeg;base64,$base64Photo"
@@ -107,6 +95,46 @@ constructor(
         return lines
     }
 
+    override suspend fun describeWineBottle(photo: ByteArray): String {
+        // 1. OpenAI Service read wine bottle photo, use "read wine bottle prompt". Response
+        // should have "WineBottleInfo" format
+        // 2. parse response into string
+        // 3. if burgundy focused:
+        //  a) embed vector
+        //  b) query pinecone
+        //  c) retrieve vintage info (not built in this app yet)
+        // 4. Invoke OpenAI with describe wine prompt
+        val base64Photo = Base64.getEncoder().encodeToString(photo)
+        val base64Url = "data:image/jpeg;base64,$base64Photo"
+
+        val readBottleResponse =
+            api.createImageResponse(
+                ResponsesApiImageRequest(
+                    model = READ_MENU_MODEL,
+                    input =
+                        listOf(
+                            InputMessage(
+                                role = "user",
+                                content =
+                                    listOf(
+                                        InputContent.Text(readWinePhotoPrompt()),
+                                        InputContent.Image(
+                                            imageUrl = base64Url,
+                                            detail = "auto",
+                                        ),
+                                    ),
+                            )
+                        ),
+                )
+            )
+
+        val response = readBottleResponse.outputText().orEmpty()
+        Timber.i(response)
+        // TODO parse response
+        // TODO throw on empty response or parse failure
+        return response
+    }
+
     private suspend fun summarize(wines: List<String>, burgundyFocus: Boolean, contexts: List<WineContext>): String {
         val recommendationResponse =
             api.createResponse(
@@ -136,5 +164,6 @@ constructor(
 
     private companion object {
         const val MODEL = "gpt-4o-mini"
+        const val READ_MENU_MODEL = "gpt-5.4-nano"
     }
 }
