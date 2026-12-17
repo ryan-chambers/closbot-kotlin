@@ -52,6 +52,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mikepenz.markdown.m3.Markdown
 import com.mikepenz.markdown.model.rememberMarkdownState
 import com.ryanthink.closbotkt.R
+import timber.log.Timber
 
 /** Stateful entry point: connects [ChatContent] to its [ChatViewModel]. */
 @Composable
@@ -76,6 +77,8 @@ fun ChatScreen(
         onBurgundyFocusChange = viewModel::onBurgundyFocusChange,
         onPickMenuPhoto = { photoPicker.launch(input = PickVisualMediaRequest(mediaType = PickVisualMedia.ImageOnly)) },
         onTakeMenuPhoto = { camera.launch(input = viewModel.onTakeMenuPhotoRequested().toUri()) },
+        onPickBottlePhoto = { Timber.i("Picked bottle photo") },
+        onTakeBottlePhoto = { Timber.i("Took photo of bottle") },
         modifier = modifier,
     )
 }
@@ -88,11 +91,14 @@ fun ChatContent(
     onBurgundyFocusChange: (Boolean) -> Unit,
     onPickMenuPhoto: () -> Unit,
     onTakeMenuPhoto: () -> Unit,
+    onPickBottlePhoto: () -> Unit,
+    onTakeBottlePhoto: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // The draft is UI element state, not screen state, so it stays here rather than in the ViewModel.
     var draft by rememberSaveable { mutableStateOf("") }
-    var expanded by rememberSaveable { mutableStateOf(false) }
+    var menuDropdownExpanded by rememberSaveable { mutableStateOf(false) }
+    var bottleDropdownExpanded by rememberSaveable { mutableStateOf(value = false) }
     val listState = rememberLazyListState()
 
     // Index of the last row: the greeting, then each message, then the waiting indicator if shown.
@@ -161,26 +167,58 @@ fun ChatContent(
                         }
                     }
                 ),
-            trailingIcon = {
+            // TODO can this be another trailing icon?
+            leadingIcon = {
                 Box {
-                    IconButton(onClick = { expanded = true }, enabled = !state.isWaiting) {
+                    IconButton(onClick = { bottleDropdownExpanded = true }, enabled = !state.isWaiting) {
                         Icon(
+                            // TODO need a new icon
                             painterResource(R.drawable.ic_wine_menu),
-                            contentDescription = stringResource(R.string.chat_menu),
+                            contentDescription = stringResource(R.string.chat_analyze_bottle),
                         )
                     }
-                    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                    // TODO DRY dropdown menu code
+                    DropdownMenu(
+                        expanded = bottleDropdownExpanded,
+                        onDismissRequest = { bottleDropdownExpanded = false },
+                    ) {
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.chat_menu_take_photo)) },
                             onClick = {
-                                expanded = false
+                                bottleDropdownExpanded = false
+                                onTakeBottlePhoto()
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.chat_menu_choose_photo)) },
+                            onClick = {
+                                bottleDropdownExpanded = false
+                                onPickBottlePhoto()
+                            },
+                        )
+                    }
+                }
+            },
+            trailingIcon = {
+                Box {
+                    IconButton(onClick = { menuDropdownExpanded = true }, enabled = !state.isWaiting) {
+                        Icon(
+                            painterResource(R.drawable.ic_wine_menu),
+                            contentDescription = stringResource(R.string.chat_read_menu),
+                        )
+                    }
+                    DropdownMenu(expanded = menuDropdownExpanded, onDismissRequest = { menuDropdownExpanded = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.chat_menu_take_photo)) },
+                            onClick = {
+                                menuDropdownExpanded = false
                                 onTakeMenuPhoto()
                             },
                         )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.chat_menu_choose_photo)) },
                             onClick = {
-                                expanded = false
+                                menuDropdownExpanded = false
                                 onPickMenuPhoto()
                             },
                         )
