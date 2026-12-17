@@ -125,7 +125,6 @@ constructor(
         }
 
     override suspend fun describeWineBottle(photo: ByteArray): String {
-        // 2. parse response into string
         // 3. if burgundy focused:
         //  a) embed vector
         //  b) query pinecone
