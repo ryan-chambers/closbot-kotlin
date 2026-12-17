@@ -75,6 +75,9 @@ constructor(
         }
     }
 
+    /** Asks the assistant to describe a bottle of wine based on its photo [source]. */
+    fun onBottlePhotoPicked(source: String) {}
+
     /**
      * Asks the assistant to recommend from the menu photo at [source] (a content URI as text), and adds its answer to
      * the conversation. Ignored while another request is in progress.
