@@ -23,6 +23,8 @@ interface WineAssistantRepository {
      * @throws NoWinesOnMenuException if no wines could be read from the photo
      */
     suspend fun recommendFromMenu(photo: ByteArray): String
+
+    suspend fun describeWineBottle(photo: ByteArray): String
 }
 
 /** The photo of a wine list did not yield any wines, so there is nothing to recommend. */

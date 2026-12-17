@@ -63,6 +63,18 @@ constructor(
         return summarize(wines, burgundyFocus, contexts)
     }
 
+    override suspend fun describeWineBottle(photo: ByteArray): String {
+        // 1. OpenAI Service read wine bottle photo, use "read wine bottle prompt". Response
+        // should have "WineBottleInfo" format
+        // 2. parse response into string
+        // 3. if burgundy focused:
+        //  a) embed vector
+        //  b) query pinecone
+        //  c) retrieve vintage info (not built in this app yet)
+        // 4. Invoke OpenAI with describe wine prompt
+        return "Yo bro"
+    }
+
     private suspend fun readWines(photo: ByteArray): List<String> {
         val base64Photo = Base64.getEncoder().encodeToString(photo)
         val base64Url = "data:image/jpeg;base64,$base64Photo"

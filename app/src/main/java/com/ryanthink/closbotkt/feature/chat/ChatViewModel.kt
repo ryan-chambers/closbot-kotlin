@@ -93,20 +93,13 @@ constructor(
         viewModelScope.launch {
             try {
                 val bottleJpeg = photoEncoder.encode(source)
-                // 1. OpenAI Service read wine bottle photo, use "read wine bottle prompt". Response
-                // should have "WineBottleInfo" format
-                // 2. parse response into string
-                // 3. if burgundy focused:
-                //  a) embed vector
-                //  b) query pinecone
-                //  c) retrieve vintage info (not built in this app yet)
-                // 4. Invoke OpenAI with describe wine prompt
+                val description = repository.describeWineBottle(bottleJpeg)
                 _uiState.update {
                     it.copy(
                         messages =
                             it.messages +
                                 ChatMessage(
-                                    text = "Hey, great bottle you have there",
+                                    text = description,
                                     sender = ChatSender.ASSISTANT,
                                 )
                     )
