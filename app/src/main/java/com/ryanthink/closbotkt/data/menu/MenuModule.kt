@@ -9,5 +9,5 @@ import dagger.hilt.components.SingletonComponent
 @InstallIn(SingletonComponent::class)
 abstract class MenuModule {
 
-    @Binds abstract fun bindMenuPhotoEncoder(impl: ContentResolverMenuPhotoEncoder): MenuPhotoEncoder
+    @Binds abstract fun bindMenuPhotoEncoder(impl: ContentResolverMenuPhotoEncoder): PhotoEncoder
 }

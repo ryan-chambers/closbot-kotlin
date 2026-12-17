@@ -5,7 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ryanthink.closbotkt.data.assistant.NoWinesOnMenuException
 import com.ryanthink.closbotkt.data.assistant.WineAssistantRepository
-import com.ryanthink.closbotkt.data.menu.MenuPhotoEncoder
+import com.ryanthink.closbotkt.data.menu.PhotoEncoder
 import com.ryanthink.closbotkt.data.notes.CameraPhotoFiles
 import com.ryanthink.closbotkt.data.settings.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -25,7 +25,7 @@ class ChatViewModel
 constructor(
     private val repository: WineAssistantRepository,
     private val settings: SettingsRepository,
-    private val menuPhotoEncoder: MenuPhotoEncoder,
+    private val photoEncoder: PhotoEncoder,
     private val cameraFiles: CameraPhotoFiles,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
@@ -94,7 +94,7 @@ constructor(
 
         viewModelScope.launch {
             try {
-                val wineMenuJpeg = menuPhotoEncoder.encode(source)
+                val wineMenuJpeg = photoEncoder.encode(source)
                 val recommendation = repository.recommendFromMenu(wineMenuJpeg)
                 _uiState.update {
                     it.copy(messages = it.messages + ChatMessage(text = recommendation, sender = ChatSender.ASSISTANT))

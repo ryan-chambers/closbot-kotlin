@@ -3,7 +3,7 @@ package com.ryanthink.closbotkt.data.menu
 import java.io.IOException
 
 /** For ViewModel tests: "encodes" a photo to the bytes of its source text, and can be told to fail. */
-class FakeMenuPhotoEncoder : MenuPhotoEncoder {
+class FakeMenuPhotoEncoder : PhotoEncoder {
     val encoded = mutableListOf<String>()
 
     /** When set, encoding throws it. */

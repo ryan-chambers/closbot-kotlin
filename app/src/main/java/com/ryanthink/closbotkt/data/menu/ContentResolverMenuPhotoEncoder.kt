@@ -23,7 +23,7 @@ import kotlinx.coroutines.withContext
  * decoded bitmap is what would be expensive, and that is decoded at a reduced size.
  */
 class ContentResolverMenuPhotoEncoder @Inject constructor(@ApplicationContext private val context: Context) :
-    MenuPhotoEncoder {
+    PhotoEncoder {
 
     // Reading, decoding and compressing all block their thread, so none of it may run on the main thread. withContext
     // moves the block to a background thread, suspends the caller until it finishes, and hands back its last value.
