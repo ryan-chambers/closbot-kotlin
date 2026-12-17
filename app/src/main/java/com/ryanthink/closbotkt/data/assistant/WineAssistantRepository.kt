@@ -24,10 +24,7 @@ interface WineAssistantRepository {
      */
     suspend fun recommendFromMenu(photo: ByteArray): String
 
-    /**
-     *
-     * @throws CouldNotIdentifyBottleException if wine could not be identified
-     */
+    /** @throws CouldNotIdentifyBottleException if wine could not be identified */
     suspend fun describeWineBottle(photo: ByteArray): String
 }
 

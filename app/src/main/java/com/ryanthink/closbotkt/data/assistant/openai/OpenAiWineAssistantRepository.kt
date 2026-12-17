@@ -1,11 +1,13 @@
 package com.ryanthink.closbotkt.data.assistant.openai
 
+import com.ryanthink.closbotkt.data.assistant.CouldNotIdentifyBottleException
 import com.ryanthink.closbotkt.data.assistant.NoWinesOnMenuException
 import com.ryanthink.closbotkt.data.assistant.WineAssistantRepository
 import com.ryanthink.closbotkt.data.knowledge.KnowledgeBase
 import com.ryanthink.closbotkt.data.knowledge.WineContext
 import com.ryanthink.closbotkt.data.settings.SettingsRepository
 import java.util.Base64
+import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
@@ -129,10 +131,10 @@ constructor(
         //  b) query pinecone
         //  c) retrieve vintage info (not built in this app yet)
         // 4. Invoke OpenAI with describe wine prompt
-        return readWinelabel(photo)
+        return readWineLabel(photo)
     }
 
-    private suspend fun readWinelabel(photo: ByteArray): String {
+    private suspend fun readWineLabel(photo: ByteArray): String {
         val base64Photo = Base64.getEncoder().encodeToString(photo)
         val base64Url = "data:image/jpeg;base64,$base64Photo"
 
@@ -157,11 +159,53 @@ constructor(
                 )
             )
 
-        val response = readBottleResponse.outputText().orEmpty()
+        return parseWineLabelResponse(readBottleResponse.outputText())
+    }
+
+    private fun parseWineLabelResponse(response: String?): String {
         Timber.i(response)
-        // TODO parse response
-        // TODO throw on empty response or parse failure
-        return response
+
+        if (response.isNullOrBlank()) throw CouldNotIdentifyBottleException()
+
+        val lines = response.split("\n")
+        var producer: String? = null
+        var appellation: String? = null
+        var vintage: String? = null
+
+        lines.forEach {
+            val kv = it.split(":").map { linePart -> linePart.trim() }
+            if (kv.size == 2) {
+                val value = kv[1]
+                val key = kv.first().lowercase(Locale.ENGLISH)
+                when (key) {
+                    "producer" -> {
+                        producer = value
+                    }
+
+                    "appellation" -> {
+                        appellation = value
+                    }
+
+                    "vintage" -> {
+                        vintage = value
+                    }
+                }
+            }
+        }
+
+        if (producer == null || producer.uppercase(Locale.ENGLISH) == "N/A") {
+            throw CouldNotIdentifyBottleException()
+        }
+
+        val sb = StringBuilder(producer)
+        if (appellation != null) {
+            sb.append(" $appellation")
+        }
+        if (vintage != null) {
+            sb.append(" $vintage")
+        }
+
+        return sb.toString()
     }
 
     private companion object {
