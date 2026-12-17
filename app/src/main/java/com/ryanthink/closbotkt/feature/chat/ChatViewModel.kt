@@ -75,7 +75,7 @@ constructor(
         }
     }
 
-    /** Asks the assistant to describe a bottle of wine based on its photo [source]. */
+    /** Asks the assistant to describe a bottle of wine from a photo [source]. */
     fun onBottlePhotoPicked(source: String) {
         // TODO DRY?
         if (_uiState.value.isWaiting) {
@@ -104,6 +104,8 @@ constructor(
                                 )
                     )
                 }
+            } catch (e: CancellationException) {
+                throw e
             } finally {
                 _uiState.update {
                     it.copy(isWaiting = false)
