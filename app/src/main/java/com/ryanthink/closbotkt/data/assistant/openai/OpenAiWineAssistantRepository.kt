@@ -150,6 +150,7 @@ constructor(
         val base64Photo = Base64.getEncoder().encodeToString(photo)
         val base64Url = "data:image/jpeg;base64,$base64Photo"
 
+        // TODO DRY
         val readBottleResponse =
             api.createImageResponse(
                 ResponsesApiImageRequest(
