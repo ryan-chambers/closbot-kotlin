@@ -76,7 +76,27 @@ constructor(
     }
 
     /** Asks the assistant to describe a bottle of wine based on its photo [source]. */
-    fun onBottlePhotoPicked(source: String) {}
+    fun onBottlePhotoPicked(source: String) {
+        // TODO DRY?
+        if (_uiState.value.isWaiting) {
+            cameraFiles.discard(source)
+            return
+        }
+
+        //        _uiState.update {
+        //            it.copy(
+        //                isWaiting = true,
+        //                error = null,
+        //            )
+        //        }
+
+        _uiState.update {
+            it.copy(
+                messages =
+                    it.messages + ChatMessage(text = "Hey, great bottle you have there", sender = ChatSender.ASSISTANT)
+            )
+        }
+    }
 
     /**
      * Asks the assistant to recommend from the menu photo at [source] (a content URI as text), and adds its answer to
