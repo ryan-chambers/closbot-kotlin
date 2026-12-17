@@ -62,7 +62,7 @@ fun ChatScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
-    val photoPicker =
+    val menuPhotoPicker =
         rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
             if (uri != null) viewModel.onMenuPhotoPicked(uri.toString())
         }
@@ -75,7 +75,7 @@ fun ChatScreen(
         state = state,
         onSendMessage = viewModel::onSendMessage,
         onBurgundyFocusChange = viewModel::onBurgundyFocusChange,
-        onPickMenuPhoto = { photoPicker.launch(input = PickVisualMediaRequest(mediaType = PickVisualMedia.ImageOnly)) },
+        onPickMenuPhoto = { menuPhotoPicker.launch(input = PickVisualMediaRequest(mediaType = PickVisualMedia.ImageOnly)) },
         onTakeMenuPhoto = { camera.launch(input = viewModel.onTakeMenuPhotoRequested().toUri()) },
         onPickBottlePhoto = { Timber.i("Picked bottle photo") },
         onTakeBottlePhoto = { Timber.i("Took photo of bottle") },
