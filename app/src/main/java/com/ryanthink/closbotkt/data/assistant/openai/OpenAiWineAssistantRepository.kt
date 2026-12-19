@@ -111,7 +111,7 @@ constructor(
         // TODO if burgundy focused, retrieve vintage info (not built in this app yet)
         val burgundyFocus = settings.burgundyFocus.first()
 
-        var instructions = ""
+        var instructions: String
 
         if (burgundyFocus) {
             val wineContext: WineContext? = contextsOrEmpty(listOf(wineLabel)).firstOrNull()
