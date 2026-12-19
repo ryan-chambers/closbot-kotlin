@@ -76,128 +76,79 @@ constructor(
         }
     }
 
-    /** Asks the assistant to describe a bottle of wine from a photo [source]. */
-    fun onBottlePhotoPicked(source: String) {
-        // TODO DRY?
-        if (_uiState.value.isWaiting) {
-            cameraFiles.discard(source)
-            return
-        }
-
-        _uiState.update {
-            it.copy(
-                isWaiting = true,
-                error = null,
-            )
-        }
-
-        viewModelScope.launch {
-            try {
-                val bottleJpeg = photoEncoder.encode(source)
-                val description = repository.describeWineBottle(bottleJpeg)
-                _uiState.update {
-                    it.copy(
-                        messages =
-                            it.messages +
-                                ChatMessage(
-                                    text = description,
-                                    sender = ChatSender.ASSISTANT,
-                                )
-                    )
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: CouldNotIdentifyBottleException) {
-                Timber.e(e, "Wine bottle photo could not be read")
-                _uiState.update {
-                    it.copy(error = ChatError.WINE_BOTTLE_NOT_READ)
-                }
-            } catch (e: Exception) {
-                Timber.e(e, "General exception reading bottle")
-                _uiState.update {
-                    it.copy(error = ChatError.SOMETHING_WENT_WRONG)
-                }
-            } finally {
-                _uiState.update {
-                    it.copy(isWaiting = false)
-                }
-                cameraFiles.discard(source)
-            }
-        }
-    }
+    /**
+     * Asks the assistant to describe the bottle of wine in the photo at [source] (a content URI as text), and adds its
+     * answer to the conversation. Ignored while another request is in progress.
+     */
+    fun onBottlePhotoPicked(source: String) = onPhotoPicked(source, repository::describeWineBottle)
 
     /**
      * Asks the assistant to recommend from the menu photo at [source] (a content URI as text), and adds its answer to
      * the conversation. Ignored while another request is in progress.
      */
-    fun onMenuPhotoPicked(source: String) {
+    fun onMenuPhotoPicked(source: String) = onPhotoPicked(source, repository::recommendFromMenu)
+
+    /**
+     * Encodes the photo at [source], sends it with [ask] and adds the answer to the conversation. The photo is always
+     * discarded afterwards (it may be a file the camera took). A failure becomes an error for the screen to show.
+     */
+    private fun onPhotoPicked(source: String, ask: suspend (ByteArray) -> String) {
         if (_uiState.value.isWaiting) {
             cameraFiles.discard(source)
             return
         }
 
-        _uiState.update {
-            it.copy(
-                isWaiting = true,
-                error = null,
-            )
-        }
+        _uiState.update { it.copy(isWaiting = true, error = null) }
 
         viewModelScope.launch {
             try {
-                val wineMenuJpeg = photoEncoder.encode(source)
-                val recommendation = repository.recommendFromMenu(wineMenuJpeg)
-                _uiState.update {
-                    it.copy(messages = it.messages + ChatMessage(text = recommendation, sender = ChatSender.ASSISTANT))
-                }
+                val reply = ask(photoEncoder.encode(source))
+                _uiState.update { it.copy(messages = it.messages + ChatMessage(reply, ChatSender.ASSISTANT)) }
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: NoWinesOnMenuException) {
-                Timber.e(e, "Menu recommendation failed")
-                _uiState.update {
-                    it.copy(error = ChatError.NO_WINES_ON_MENU)
-                }
             } catch (e: Exception) {
-                Timber.e(e)
-                _uiState.update {
-                    it.copy(error = ChatError.SOMETHING_WENT_WRONG)
-                }
+                Timber.e(e, "Photo request failed")
+                _uiState.update { it.copy(error = e.toChatError()) }
             } finally {
-                _uiState.update {
-                    it.copy(isWaiting = false)
-                }
+                _uiState.update { it.copy(isWaiting = false) }
                 cameraFiles.discard(source)
             }
         }
     }
 
+    private fun Exception.toChatError() =
+        when (this) {
+            is NoWinesOnMenuException -> ChatError.NO_WINES_ON_MENU
+            is CouldNotIdentifyBottleException -> ChatError.WINE_BOTTLE_NOT_READ
+            else -> ChatError.SOMETHING_WENT_WRONG
+        }
+
     /**
      * Prepares a file for the camera and returns its URI for the screen to launch the camera with. Works like
      * `AddNoteViewModel.onTakePhotoRequested`, including keeping the target in the [SavedStateHandle].
      */
-    fun onTakeMenuPhotoRequested(): String {
+    fun onTakeMenuPhotoRequested(): String = createCameraTarget()
+
+    /** Like [onTakeMenuPhotoRequested], for a photo of a bottle. */
+    fun onTakeBottlePhotoRequested(): String = createCameraTarget()
+
+    /** The camera's answer for a menu: [taken] is false if the user backed out without taking a photo. */
+    fun onMenuPhotoTaken(taken: Boolean) = onPhotoTaken(taken, ::onMenuPhotoPicked)
+
+    /** The camera's answer for a bottle: [taken] is false if the user backed out without taking a photo. */
+    fun onBottlePhotoTaken(taken: Boolean) = onPhotoTaken(taken, ::onBottlePhotoPicked)
+
+    // Only one camera can be open at a time, so the menu and the bottle share the one pending target.
+    private fun createCameraTarget(): String {
         savedStateHandle.remove<String>(PENDING_CAMERA_TARGET)?.let(cameraFiles::discard)
         val target = cameraFiles.createTarget()
         savedStateHandle[PENDING_CAMERA_TARGET] = target
         return target
     }
 
-    fun onTakeBottlePhotoRequested(): String {
-        savedStateHandle.remove<String>(PENDING_CAMERA_TARGET)?.let(cameraFiles::discard)
-        val target = cameraFiles.createTarget()
-        savedStateHandle[PENDING_CAMERA_TARGET] = target
-        return target
-    }
-
-    /** The camera's answer: [taken] is false if the user backed out without taking a photo. */
-    fun onMenuPhotoTaken(taken: Boolean) {
+    private fun onPhotoTaken(taken: Boolean, onPhoto: (String) -> Unit) {
         val target = savedStateHandle.remove<String>(PENDING_CAMERA_TARGET) ?: return
-        if (taken) onMenuPhotoPicked(target) else cameraFiles.discard(target)
-    }
-
-    fun onBottlePhotoTaken(taken: Boolean) {
-        val target = savedStateHandle.remove<String>(PENDING_CAMERA_TARGET) ?: return
-        if (taken) onBottlePhotoPicked(target) else cameraFiles.discard(target)
+        if (taken) onPhoto(target) else cameraFiles.discard(target)
     }
 
     private fun ChatUiState.withAssistantReply(reply: String, replace: Boolean): ChatUiState {
