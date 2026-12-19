@@ -177,10 +177,22 @@ constructor(
         return target
     }
 
+    fun onTakeBottlePhotoRequested(): String {
+        savedStateHandle.remove<String>(PENDING_CAMERA_TARGET)?.let(cameraFiles::discard)
+        val target = cameraFiles.createTarget()
+        savedStateHandle[PENDING_CAMERA_TARGET] = target
+        return target
+    }
+
     /** The camera's answer: [taken] is false if the user backed out without taking a photo. */
     fun onMenuPhotoTaken(taken: Boolean) {
         val target = savedStateHandle.remove<String>(PENDING_CAMERA_TARGET) ?: return
         if (taken) onMenuPhotoPicked(target) else cameraFiles.discard(target)
+    }
+
+    fun onBottlePhotoTaken(taken: Boolean) {
+        val target = savedStateHandle.remove<String>(PENDING_CAMERA_TARGET) ?: return
+        if (taken) onBottlePhotoPicked(target) else cameraFiles.discard(target)
     }
 
     private fun ChatUiState.withAssistantReply(reply: String, replace: Boolean): ChatUiState {

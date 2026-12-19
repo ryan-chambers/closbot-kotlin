@@ -52,7 +52,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mikepenz.markdown.m3.Markdown
 import com.mikepenz.markdown.model.rememberMarkdownState
 import com.ryanthink.closbotkt.R
-import timber.log.Timber
 
 /** Stateful entry point: connects [ChatContent] to its [ChatViewModel]. */
 @Composable
@@ -71,9 +70,13 @@ fun ChatScreen(
         rememberLauncherForActivityResult(contract = PickVisualMedia()) { uri ->
             if (uri != null) viewModel.onBottlePhotoPicked(uri.toString())
         }
-    val camera =
+    val cameraForMenu =
         rememberLauncherForActivityResult(TakePicture()) { taken ->
             viewModel.onMenuPhotoTaken(taken)
+        }
+    val cameraForBottle =
+        rememberLauncherForActivityResult(TakePicture()) { taken ->
+            viewModel.onBottlePhotoTaken(taken)
         }
 
     ChatContent(
@@ -83,11 +86,11 @@ fun ChatScreen(
         onPickMenuPhoto = {
             menuPhotoPicker.launch(input = PickVisualMediaRequest(mediaType = PickVisualMedia.ImageOnly))
         },
-        onTakeMenuPhoto = { camera.launch(input = viewModel.onTakeMenuPhotoRequested().toUri()) },
+        onTakeMenuPhoto = { cameraForMenu.launch(input = viewModel.onTakeMenuPhotoRequested().toUri()) },
         onPickBottlePhoto = {
             bottlePhotoPicker.launch(input = PickVisualMediaRequest(mediaType = PickVisualMedia.ImageOnly))
         },
-        onTakeBottlePhoto = { Timber.i("Took photo of bottle") },
+        onTakeBottlePhoto = { cameraForBottle.launch(input = viewModel.onTakeBottlePhotoRequested().toUri()) },
         modifier = modifier,
     )
 }
