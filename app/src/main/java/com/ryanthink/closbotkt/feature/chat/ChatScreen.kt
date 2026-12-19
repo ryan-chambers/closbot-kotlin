@@ -61,38 +61,42 @@ fun ChatScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
-    // TODO DRY
-    val menuPhotoPicker =
-        rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
-            if (uri != null) viewModel.onMenuPhotoPicked(uri.toString())
-        }
-    val bottlePhotoPicker =
-        rememberLauncherForActivityResult(contract = PickVisualMedia()) { uri ->
-            if (uri != null) viewModel.onBottlePhotoPicked(uri.toString())
-        }
-    val cameraForMenu =
-        rememberLauncherForActivityResult(TakePicture()) { taken ->
-            viewModel.onMenuPhotoTaken(taken)
-        }
-    val cameraForBottle =
-        rememberLauncherForActivityResult(TakePicture()) { taken ->
-            viewModel.onBottlePhotoTaken(taken)
-        }
+    val pickMenuPhoto = rememberPhotoPicker(viewModel::onMenuPhotoPicked)
+    val takeMenuPhoto = rememberCamera(viewModel::onTakeMenuPhotoRequested, viewModel::onMenuPhotoTaken)
+    val pickBottlePhoto = rememberPhotoPicker(viewModel::onBottlePhotoPicked)
+    val takeBottlePhoto = rememberCamera(viewModel::onTakeBottlePhotoRequested, viewModel::onBottlePhotoTaken)
 
     ChatContent(
         state = state,
         onSendMessage = viewModel::onSendMessage,
         onBurgundyFocusChange = viewModel::onBurgundyFocusChange,
-        onPickMenuPhoto = {
-            menuPhotoPicker.launch(input = PickVisualMediaRequest(mediaType = PickVisualMedia.ImageOnly))
-        },
-        onTakeMenuPhoto = { cameraForMenu.launch(input = viewModel.onTakeMenuPhotoRequested().toUri()) },
-        onPickBottlePhoto = {
-            bottlePhotoPicker.launch(input = PickVisualMediaRequest(mediaType = PickVisualMedia.ImageOnly))
-        },
-        onTakeBottlePhoto = { cameraForBottle.launch(input = viewModel.onTakeBottlePhotoRequested().toUri()) },
+        onPickMenuPhoto = pickMenuPhoto,
+        onTakeMenuPhoto = takeMenuPhoto,
+        onPickBottlePhoto = pickBottlePhoto,
+        onTakeBottlePhoto = takeBottlePhoto,
         modifier = modifier,
     )
+}
+
+/**
+ * Returns a function that opens the photo library, and calls [onPicked] with the chosen photo (a content URI as text).
+ * Nothing is called if the user backs out.
+ */
+@Composable
+private fun rememberPhotoPicker(onPicked: (String) -> Unit): () -> Unit {
+    val picker =
+        rememberLauncherForActivityResult(PickVisualMedia()) { uri -> if (uri != null) onPicked(uri.toString()) }
+    return { picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }
+}
+
+/**
+ * Returns a function that opens the camera. [createTarget] makes the file for the photo (its URI as text), and
+ * [onTaken] is told whether the user took a photo or backed out.
+ */
+@Composable
+private fun rememberCamera(createTarget: () -> String, onTaken: (Boolean) -> Unit): () -> Unit {
+    val camera = rememberLauncherForActivityResult(TakePicture(), onTaken)
+    return { camera.launch(createTarget().toUri()) }
 }
 
 /** Stateless chat UI: renders [state] and reports the user's intent through [onSendMessage]. */
@@ -181,9 +185,8 @@ fun ChatContent(
             trailingIcon = {
                 Row {
                     PhotoSourceButton(
-                        // TODO need  new icon
-                        icon = R.drawable.ic_wine_menu,
-                        R.string.chat_analyze_bottle,
+                        icon = R.drawable.ic_wine_bottle,
+                        contentDescription = R.string.chat_analyze_bottle,
                         enabled = !state.isWaiting,
                         onTakePhoto = onTakeBottlePhoto,
                         onChoosePhoto = onPickBottlePhoto,
@@ -191,7 +194,7 @@ fun ChatContent(
 
                     PhotoSourceButton(
                         icon = R.drawable.ic_wine_menu,
-                        R.string.chat_analyze_bottle,
+                        contentDescription = R.string.chat_read_menu,
                         enabled = !state.isWaiting,
                         onTakePhoto = onTakeMenuPhoto,
                         onChoosePhoto = onPickMenuPhoto,
