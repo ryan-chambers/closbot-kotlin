@@ -1,11 +1,13 @@
 package com.ryanthink.closbotkt.data.assistant.openai
 
+import com.ryanthink.closbotkt.data.assistant.CouldNotIdentifyBottleException
 import com.ryanthink.closbotkt.data.assistant.NoWinesOnMenuException
 import com.ryanthink.closbotkt.data.assistant.WineAssistantRepository
 import com.ryanthink.closbotkt.data.knowledge.KnowledgeBase
 import com.ryanthink.closbotkt.data.knowledge.WineContext
 import com.ryanthink.closbotkt.data.settings.SettingsRepository
 import java.util.Base64
+import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
@@ -41,17 +43,17 @@ constructor(
             else null
         val instructions = sommelierInstructions(burgundyFocus, context)
 
-        val response =
-            api.createResponse(
-                ResponsesApiRequest(
-                    model = MODEL,
-                    instructions = instructions,
-                    input = trimmedMessage,
-                    previousResponseId = previousResponseId,
-                )
+        emit(
+            respond(
+                request =
+                    ResponsesApiRequest(
+                        model = MODEL,
+                        instructions = instructions,
+                        input = trimmedMessage,
+                        previousResponseId = previousResponseId,
+                    )
             )
-        previousResponseId = response.id
-        emit(response.outputText() ?: error("OpenAI response had no reply text"))
+        )
     }
 
     override suspend fun recommendFromMenu(photo: ByteArray): String {
@@ -64,31 +66,15 @@ constructor(
     }
 
     private suspend fun readWines(photo: ByteArray): List<String> {
-        val base64Photo = Base64.getEncoder().encodeToString(photo)
-        val base64Url = "data:image/jpeg;base64,$base64Photo"
-
         val wineMenuResponse =
-            api.createImageResponse(
-                ResponsesApiImageRequest(
-                    model = MODEL,
-                    input =
-                        listOf(
-                            InputMessage(
-                                role = "user",
-                                content =
-                                    listOf(
-                                        InputContent.Text(menuReadingPrompt()),
-                                        InputContent.Image(
-                                            base64Url,
-                                            "high",
-                                        ),
-                                    ),
-                            )
-                        ),
-                )
+            readImage(
+                model = MODEL,
+                prompt = menuReadingPrompt(),
+                photo = photo,
+                detail = "high",
             )
 
-        val lines = wineMenuResponse.outputText().orEmpty().split("\n").map { it.trim() }.filter { it.isNotEmpty() }
+        val lines = wineMenuResponse.orEmpty().split("\n").map { it.trim() }.filter { it.isNotEmpty() }
         if (lines.isEmpty()) {
             throw NoWinesOnMenuException()
         }
@@ -96,16 +82,13 @@ constructor(
     }
 
     private suspend fun summarize(wines: List<String>, burgundyFocus: Boolean, contexts: List<WineContext>): String {
-        val recommendationResponse =
-            api.createResponse(
-                ResponsesApiRequest(
-                    model = MODEL,
-                    instructions = menuSummaryInstructions(burgundyFocus, contexts),
-                    input = wines.joinToString("\n"),
-                )
+        return respond(
+            ResponsesApiRequest(
+                model = MODEL,
+                instructions = menuSummaryInstructions(burgundyFocus, contexts),
+                input = wines.joinToString("\n"),
             )
-        previousResponseId = recommendationResponse.id
-        return recommendationResponse.outputText() ?: error("OpenAI response had no reply text")
+        )
     }
 
     /**
@@ -122,7 +105,104 @@ constructor(
             emptyList()
         }
 
+    override suspend fun describeWineBottle(photo: ByteArray): String {
+        val wineLabel = readWineLabel(photo)
+
+        // TODO if burgundy focused, retrieve vintage info (not built in this app yet)
+        val burgundyFocus = settings.burgundyFocus.first()
+
+        var instructions: String
+
+        if (burgundyFocus) {
+            val wineContext: WineContext? = contextsOrEmpty(listOf(wineLabel)).firstOrNull()
+            instructions = sommelierInstructions(true, wineContext)
+        } else {
+            instructions = sommelierInstructions(false, null)
+        }
+
+        val input = describeWinePrompt(wineLabel, burgundyFocus)
+
+        return respond(
+            request =
+                ResponsesApiRequest(
+                    model = MODEL,
+                    instructions = instructions,
+                    input = input,
+                    previousResponseId = previousResponseId,
+                )
+        )
+    }
+
+    private suspend fun readWineLabel(photo: ByteArray): String {
+        return parseWineLabelResponse(
+            readImage(model = READ_MENU_MODEL, prompt = readWinePhotoPrompt(), photo = photo, detail = "auto")
+        )
+    }
+
+    private suspend fun readImage(model: String, prompt: String, photo: ByteArray, detail: String): String? {
+        val url = "data:image/jpeg;base64," + Base64.getEncoder().encodeToString(photo)
+        val message = InputMessage("user", listOf(InputContent.Text(prompt), InputContent.Image(url, detail)))
+        return api.createImageResponse(ResponsesApiImageRequest(model, listOf(message))).outputText()
+    }
+
+    private suspend fun respond(request: ResponsesApiRequest): String {
+        val response = api.createResponse(request)
+        previousResponseId = response.id
+        return response.outputText() ?: error("OpenAI response had no reply text")
+    }
+
+    private fun parseWineLabelResponse(response: String?): String {
+        Timber.i(response)
+
+        if (response.isNullOrBlank()) throw CouldNotIdentifyBottleException()
+
+        val lines = response.split("\n")
+        var producer: String? = null
+        var appellation: String? = null
+        var vintage: String? = null
+
+        lines.forEach {
+            val kv = it.split(":", limit = 2).map { linePart -> linePart.trim() }
+            if (kv.size == 2) {
+                val value = kv[1]
+                val key = kv.first().lowercase(Locale.ENGLISH)
+                when (key) {
+                    "producer" -> {
+                        producer = value
+                    }
+
+                    "appellation" -> {
+                        appellation = value
+                    }
+
+                    "vintage" -> {
+                        vintage = value
+                    }
+                }
+            }
+        }
+
+        if (producer.isNullOrBlank() || isNotApplicable(producer)) {
+            throw CouldNotIdentifyBottleException()
+        }
+
+        val sb = StringBuilder(producer)
+        if (appellation != null && !isNotApplicable(appellation)) {
+            sb.append(" $appellation")
+        }
+        if (vintage != null && !isNotApplicable(vintage)) {
+            sb.append(" $vintage")
+        }
+
+        return sb.toString()
+    }
+
+    private fun isNotApplicable(s: String): Boolean {
+        return s.uppercase(Locale.ENGLISH) == "N/A"
+    }
+
     private companion object {
         const val MODEL = "gpt-4o-mini"
+        const val READ_MENU_MODEL = "gpt-5.4-nano"
     }
 }

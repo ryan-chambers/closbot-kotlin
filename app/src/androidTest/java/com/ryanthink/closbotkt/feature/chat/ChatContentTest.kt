@@ -22,6 +22,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.ryanthink.closbotkt.R
 import com.ryanthink.closbotkt.ui.theme.ClosBotTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -34,6 +35,8 @@ class ChatContentTest {
     private val uiState = mutableStateOf(ChatUiState())
     private var pickMenuPhotoClicks = 0
     private var takeMenuPhotoClicks = 0
+    private var pickBottlePhotoClicks = 0
+    private var takeBottlePhotoClicks = 0
 
     private fun text(id: Int) = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 
@@ -47,6 +50,8 @@ class ChatContentTest {
                     onBurgundyFocusChange = { burgundyChanges += it },
                     onPickMenuPhoto = { pickMenuPhotoClicks++ },
                     onTakeMenuPhoto = { takeMenuPhotoClicks++ },
+                    onPickBottlePhoto = { pickBottlePhotoClicks++ },
+                    onTakeBottlePhoto = { takeBottlePhotoClicks++ },
                 )
             }
         }
@@ -166,62 +171,162 @@ class ChatContentTest {
         composeRule.onNodeWithText(text(R.string.chat_error)).assertDoesNotExist()
     }
 
+    @Test
+    fun saysSoWhenTheBottleCouldNotBeRead() {
+        setContent(ChatUiState(error = ChatError.WINE_BOTTLE_NOT_READ))
+
+        composeRule.onNodeWithText(text(R.string.chat_wine_bottle_not_read)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.chat_error)).assertDoesNotExist()
+        composeRule.onNodeWithText(text(R.string.chat_error_no_wines)).assertDoesNotExist()
+    }
+
+    // --- The photo buttons ---
+    // The input has two buttons, one to read a wine list and one to describe a bottle. Each is an icon (so it is
+    // found by its content description) that offers to take a photo or choose one. Only the open button's choices
+    // are on screen, so the two sets of choices are told apart by which button was tapped.
+
+    private fun tap(buttonDescription: Int) =
+        composeRule.onNodeWithContentDescription(text(buttonDescription)).performClick()
+
+    private fun assertNoPhotoCallbacksExcept(
+        menuPick: Int = 0,
+        menuTake: Int = 0,
+        bottlePick: Int = 0,
+        bottleTake: Int = 0,
+    ) {
+        assertEquals("menu: choose from library", menuPick, pickMenuPhotoClicks)
+        assertEquals("menu: take a photo", menuTake, takeMenuPhotoClicks)
+        assertEquals("bottle: choose from library", bottlePick, pickBottlePhotoClicks)
+        assertEquals("bottle: take a photo", bottleTake, takeBottlePhotoClicks)
+    }
+
+    @Test
+    fun bothPhotoButtonsAreOffered() {
+        setContent()
+
+        composeRule.onNodeWithContentDescription(text(R.string.chat_read_menu)).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(text(R.string.chat_analyze_bottle)).assertIsDisplayed()
+    }
+
+    @Test
+    fun theWaysToAddAPhotoAreHiddenUntilAButtonIsTapped() {
+        setContent()
+
+        composeRule.onNodeWithText(text(R.string.chat_menu_take_photo)).assertDoesNotExist()
+        composeRule.onNodeWithText(text(R.string.chat_menu_choose_photo)).assertDoesNotExist()
+    }
+
+    @Test
+    fun theTwoButtonsHaveDifferentDescriptions() {
+        assertTrue(text(R.string.chat_read_menu) != text(R.string.chat_analyze_bottle))
+    }
+
     // --- The menu photo ---
 
     @Test
-    fun offersAMenuButton() {
+    fun menuButtonIsEnabled() {
         setContent()
 
-        composeRule.onNodeWithContentDescription(text(R.string.chat_menu)).assertIsDisplayed().assertIsEnabled()
+        composeRule.onNodeWithContentDescription(text(R.string.chat_read_menu)).assertIsEnabled()
     }
 
     @Test
     fun menuButtonIsDisabledWhileWaitingForAReply() {
         setContent(ChatUiState(isWaiting = true))
 
-        composeRule.onNodeWithContentDescription(text(R.string.chat_menu)).assertIsNotEnabled()
-    }
-
-    @Test
-    fun theWaysToAddAPhotoAreHiddenUntilTheMenuButtonIsTapped() {
-        setContent()
-
-        composeRule.onNodeWithText(text(R.string.chat_menu_take_photo)).assertDoesNotExist()
-        composeRule.onNodeWithText(text(R.string.chat_menu_choose_photo)).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(text(R.string.chat_read_menu)).assertIsNotEnabled()
     }
 
     @Test
     fun tappingMenuOffersToTakeOrChooseAPhoto() {
         setContent()
 
-        composeRule.onNodeWithContentDescription(text(R.string.chat_menu)).performClick()
+        tap(R.string.chat_read_menu)
 
         composeRule.onNodeWithText(text(R.string.chat_menu_take_photo)).assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.chat_menu_choose_photo)).assertIsDisplayed()
     }
 
     @Test
-    fun choosingFromTheLibraryReportsItAndClosesTheChoices() {
+    fun choosingAMenuFromTheLibraryReportsItAndClosesTheChoices() {
         setContent()
-        composeRule.onNodeWithContentDescription(text(R.string.chat_menu)).performClick()
+        tap(R.string.chat_read_menu)
 
         composeRule.onNodeWithText(text(R.string.chat_menu_choose_photo)).performClick()
 
-        assertEquals(1, pickMenuPhotoClicks)
-        assertEquals(0, takeMenuPhotoClicks)
+        assertNoPhotoCallbacksExcept(menuPick = 1)
         composeRule.onNodeWithText(text(R.string.chat_menu_choose_photo)).assertDoesNotExist()
     }
 
     @Test
-    fun takingAPhotoReportsItAndClosesTheChoices() {
+    fun takingAMenuPhotoReportsItAndClosesTheChoices() {
         setContent()
-        composeRule.onNodeWithContentDescription(text(R.string.chat_menu)).performClick()
+        tap(R.string.chat_read_menu)
 
         composeRule.onNodeWithText(text(R.string.chat_menu_take_photo)).performClick()
 
-        assertEquals(1, takeMenuPhotoClicks)
-        assertEquals(0, pickMenuPhotoClicks)
+        assertNoPhotoCallbacksExcept(menuTake = 1)
         composeRule.onNodeWithText(text(R.string.chat_menu_take_photo)).assertDoesNotExist()
+    }
+
+    // --- The bottle photo ---
+
+    @Test
+    fun bottleButtonIsEnabled() {
+        setContent()
+
+        composeRule.onNodeWithContentDescription(text(R.string.chat_analyze_bottle)).assertIsEnabled()
+    }
+
+    @Test
+    fun bottleButtonIsDisabledWhileWaitingForAReply() {
+        setContent(ChatUiState(isWaiting = true))
+
+        composeRule.onNodeWithContentDescription(text(R.string.chat_analyze_bottle)).assertIsNotEnabled()
+    }
+
+    @Test
+    fun tappingBottleOffersToTakeOrChooseAPhoto() {
+        setContent()
+
+        tap(R.string.chat_analyze_bottle)
+
+        composeRule.onNodeWithText(text(R.string.chat_menu_take_photo)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.chat_menu_choose_photo)).assertIsDisplayed()
+    }
+
+    @Test
+    fun choosingABottleFromTheLibraryReportsItAndClosesTheChoices() {
+        setContent()
+        tap(R.string.chat_analyze_bottle)
+
+        composeRule.onNodeWithText(text(R.string.chat_menu_choose_photo)).performClick()
+
+        assertNoPhotoCallbacksExcept(bottlePick = 1)
+        composeRule.onNodeWithText(text(R.string.chat_menu_choose_photo)).assertDoesNotExist()
+    }
+
+    @Test
+    fun takingABottlePhotoReportsItAndClosesTheChoices() {
+        setContent()
+        tap(R.string.chat_analyze_bottle)
+
+        composeRule.onNodeWithText(text(R.string.chat_menu_take_photo)).performClick()
+
+        assertNoPhotoCallbacksExcept(bottleTake = 1)
+        composeRule.onNodeWithText(text(R.string.chat_menu_take_photo)).assertDoesNotExist()
+    }
+
+    @Test
+    fun theChoicesOfOneButtonDoNotStayOpenWhenTheOtherIsUsed() {
+        setContent()
+        tap(R.string.chat_read_menu)
+        composeRule.onNodeWithText(text(R.string.chat_menu_take_photo)).performClick()
+
+        tap(R.string.chat_analyze_bottle)
+        composeRule.onNodeWithText(text(R.string.chat_menu_choose_photo)).performClick()
+
+        assertNoPhotoCallbacksExcept(menuTake = 1, bottlePick = 1)
     }
 
     @Test

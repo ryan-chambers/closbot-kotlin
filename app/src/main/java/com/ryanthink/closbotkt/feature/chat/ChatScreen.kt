@@ -61,23 +61,42 @@ fun ChatScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
-    val photoPicker =
-        rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
-            if (uri != null) viewModel.onMenuPhotoPicked(uri.toString())
-        }
-    val camera =
-        rememberLauncherForActivityResult(TakePicture()) { taken ->
-            viewModel.onMenuPhotoTaken(taken)
-        }
+    val pickMenuPhoto = rememberPhotoPicker(viewModel::onMenuPhotoPicked)
+    val takeMenuPhoto = rememberCamera(viewModel::onTakeMenuPhotoRequested, viewModel::onMenuPhotoTaken)
+    val pickBottlePhoto = rememberPhotoPicker(viewModel::onBottlePhotoPicked)
+    val takeBottlePhoto = rememberCamera(viewModel::onTakeBottlePhotoRequested, viewModel::onBottlePhotoTaken)
 
     ChatContent(
         state = state,
         onSendMessage = viewModel::onSendMessage,
         onBurgundyFocusChange = viewModel::onBurgundyFocusChange,
-        onPickMenuPhoto = { photoPicker.launch(input = PickVisualMediaRequest(mediaType = PickVisualMedia.ImageOnly)) },
-        onTakeMenuPhoto = { camera.launch(input = viewModel.onTakeMenuPhotoRequested().toUri()) },
+        onPickMenuPhoto = pickMenuPhoto,
+        onTakeMenuPhoto = takeMenuPhoto,
+        onPickBottlePhoto = pickBottlePhoto,
+        onTakeBottlePhoto = takeBottlePhoto,
         modifier = modifier,
     )
+}
+
+/**
+ * Returns a function that opens the photo library, and calls [onPicked] with the chosen photo (a content URI as text).
+ * Nothing is called if the user backs out.
+ */
+@Composable
+private fun rememberPhotoPicker(onPicked: (String) -> Unit): () -> Unit {
+    val picker =
+        rememberLauncherForActivityResult(PickVisualMedia()) { uri -> if (uri != null) onPicked(uri.toString()) }
+    return { picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }
+}
+
+/**
+ * Returns a function that opens the camera. [createTarget] makes the file for the photo (its URI as text), and
+ * [onTaken] is told whether the user took a photo or backed out.
+ */
+@Composable
+private fun rememberCamera(createTarget: () -> String, onTaken: (Boolean) -> Unit): () -> Unit {
+    val camera = rememberLauncherForActivityResult(TakePicture(), onTaken)
+    return { camera.launch(createTarget().toUri()) }
 }
 
 /** Stateless chat UI: renders [state] and reports the user's intent through [onSendMessage]. */
@@ -88,11 +107,12 @@ fun ChatContent(
     onBurgundyFocusChange: (Boolean) -> Unit,
     onPickMenuPhoto: () -> Unit,
     onTakeMenuPhoto: () -> Unit,
+    onPickBottlePhoto: () -> Unit,
+    onTakeBottlePhoto: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // The draft is UI element state, not screen state, so it stays here rather than in the ViewModel.
     var draft by rememberSaveable { mutableStateOf("") }
-    var expanded by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
 
     // Index of the last row: the greeting, then each message, then the waiting indicator if shown.
@@ -135,6 +155,7 @@ fun ChatContent(
                         when (error) {
                             ChatError.SOMETHING_WENT_WRONG -> R.string.chat_error
                             ChatError.NO_WINES_ON_MENU -> R.string.chat_error_no_wines
+                            ChatError.WINE_BOTTLE_NOT_READ -> R.string.chat_wine_bottle_not_read
                         }
                     ),
                 color = MaterialTheme.colorScheme.error,
@@ -162,32 +183,63 @@ fun ChatContent(
                     }
                 ),
             trailingIcon = {
-                Box {
-                    IconButton(onClick = { expanded = true }, enabled = !state.isWaiting) {
-                        Icon(
-                            painterResource(R.drawable.ic_wine_menu),
-                            contentDescription = stringResource(R.string.chat_menu),
-                        )
-                    }
-                    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.chat_menu_take_photo)) },
-                            onClick = {
-                                expanded = false
-                                onTakeMenuPhoto()
-                            },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.chat_menu_choose_photo)) },
-                            onClick = {
-                                expanded = false
-                                onPickMenuPhoto()
-                            },
-                        )
-                    }
+                Row {
+                    PhotoSourceButton(
+                        icon = R.drawable.ic_wine_bottle,
+                        contentDescription = R.string.chat_analyze_bottle,
+                        enabled = !state.isWaiting,
+                        onTakePhoto = onTakeBottlePhoto,
+                        onChoosePhoto = onPickBottlePhoto,
+                    )
+
+                    PhotoSourceButton(
+                        icon = R.drawable.ic_wine_menu,
+                        contentDescription = R.string.chat_read_menu,
+                        enabled = !state.isWaiting,
+                        onTakePhoto = onTakeMenuPhoto,
+                        onChoosePhoto = onPickMenuPhoto,
+                    )
                 }
             },
         )
+    }
+}
+
+@Composable
+private fun PhotoSourceButton(
+    icon: Int,
+    contentDescription: Int,
+    enabled: Boolean,
+    onTakePhoto: () -> Unit,
+    onChoosePhoto: () -> Unit,
+) {
+    var dropdownExpanded by rememberSaveable { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { dropdownExpanded = true }, enabled = enabled) {
+            Icon(
+                painterResource(icon),
+                contentDescription = stringResource(contentDescription),
+            )
+        }
+        DropdownMenu(
+            expanded = dropdownExpanded,
+            onDismissRequest = { dropdownExpanded = false },
+        ) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.chat_menu_take_photo)) },
+                onClick = {
+                    dropdownExpanded = false
+                    onTakePhoto()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.chat_menu_choose_photo)) },
+                onClick = {
+                    dropdownExpanded = false
+                    onChoosePhoto()
+                },
+            )
+        }
     }
 }
 

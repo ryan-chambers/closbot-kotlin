@@ -116,4 +116,19 @@ class OpenAiWineAssistantRepositoryLiveTest {
         assertTrue("The wines on the menu should have been looked up", knowledge.queries.isNotEmpty())
         assertTrue("The reply should not be blank", reply.isNotBlank())
     }
+
+    // Like the wine list above, this photo is yours to supply: a photo of a bottle's label at
+    // app/src/test/resources/bottle.jpg.
+    @Test
+    fun `describes a photo of a bottle`() = runBlocking {
+        val photo = javaClass.getResourceAsStream("/bottle.jpg")?.use { it.readBytes() }
+        assumeNotNull("Put a photo of a bottle's label at app/src/test/resources/bottle.jpg to run this", photo)
+
+        val reply = repository.describeWineBottle(photo!!)
+
+        println("Looked up: ${knowledge.queries}")
+        println("Reply: $reply")
+        assertEquals("The wine on the label should have been looked up once", 1, knowledge.queries.size)
+        assertTrue("The reply should not be blank", reply.isNotBlank())
+    }
 }

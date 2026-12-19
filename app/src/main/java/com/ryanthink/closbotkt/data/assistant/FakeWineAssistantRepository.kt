@@ -12,4 +12,7 @@ class FakeWineAssistantRepository @Inject constructor() : WineAssistantRepositor
 
     override suspend fun recommendFromMenu(photo: ByteArray): String =
         "From this menu, my fake response is to try the **2020 Chablis**."
+
+    override suspend fun describeWineBottle(photo: ByteArray): String =
+        "This bottle of 2019 looks **simply wonderful**."
 }

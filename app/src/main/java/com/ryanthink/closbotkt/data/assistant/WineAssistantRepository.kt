@@ -23,7 +23,12 @@ interface WineAssistantRepository {
      * @throws NoWinesOnMenuException if no wines could be read from the photo
      */
     suspend fun recommendFromMenu(photo: ByteArray): String
+
+    /** @throws CouldNotIdentifyBottleException if wine could not be identified */
+    suspend fun describeWineBottle(photo: ByteArray): String
 }
 
 /** The photo of a wine list did not yield any wines, so there is nothing to recommend. */
 class NoWinesOnMenuException : Exception("No wines could be read from the menu photo")
+
+class CouldNotIdentifyBottleException : Exception("Wine bottle could not be identified from photo")
