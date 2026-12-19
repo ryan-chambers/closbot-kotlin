@@ -180,61 +180,64 @@ fun ChatContent(
                         }
                     }
                 ),
-            // TODO can this be another trailing icon?
-            leadingIcon = {
-                Box {
-                    IconButton(onClick = { bottleDropdownExpanded = true }, enabled = !state.isWaiting) {
-                        Icon(
-                            // TODO need a new icon
-                            painterResource(R.drawable.ic_wine_menu),
-                            contentDescription = stringResource(R.string.chat_analyze_bottle),
-                        )
-                    }
-                    // TODO DRY dropdown menu code
-                    DropdownMenu(
-                        expanded = bottleDropdownExpanded,
-                        onDismissRequest = { bottleDropdownExpanded = false },
-                    ) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.chat_menu_take_photo)) },
-                            onClick = {
-                                bottleDropdownExpanded = false
-                                onTakeBottlePhoto()
-                            },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.chat_menu_choose_photo)) },
-                            onClick = {
-                                bottleDropdownExpanded = false
-                                onPickBottlePhoto()
-                            },
-                        )
-                    }
-                }
-            },
             trailingIcon = {
-                Box {
-                    IconButton(onClick = { menuDropdownExpanded = true }, enabled = !state.isWaiting) {
-                        Icon(
-                            painterResource(R.drawable.ic_wine_menu),
-                            contentDescription = stringResource(R.string.chat_read_menu),
-                        )
+                Row {
+                    Box {
+                        IconButton(onClick = { bottleDropdownExpanded = true }, enabled = !state.isWaiting) {
+                            Icon(
+                                // TODO need a new icon
+                                painterResource(R.drawable.ic_wine_menu),
+                                contentDescription = stringResource(R.string.chat_analyze_bottle),
+                            )
+                        }
+                        // TODO DRY dropdown menu code
+                        DropdownMenu(
+                            expanded = bottleDropdownExpanded,
+                            onDismissRequest = { bottleDropdownExpanded = false },
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.chat_menu_take_photo)) },
+                                onClick = {
+                                    bottleDropdownExpanded = false
+                                    onTakeBottlePhoto()
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.chat_menu_choose_photo)) },
+                                onClick = {
+                                    bottleDropdownExpanded = false
+                                    onPickBottlePhoto()
+                                },
+                            )
+                        }
                     }
-                    DropdownMenu(expanded = menuDropdownExpanded, onDismissRequest = { menuDropdownExpanded = false }) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.chat_menu_take_photo)) },
-                            onClick = {
-                                menuDropdownExpanded = false
-                                onTakeMenuPhoto()
-                            },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.chat_menu_choose_photo)) },
-                            onClick = {
-                                menuDropdownExpanded = false
-                                onPickMenuPhoto()
-                            },
-                        )
+
+                    Box {
+                        IconButton(onClick = { menuDropdownExpanded = true }, enabled = !state.isWaiting) {
+                            Icon(
+                                painterResource(R.drawable.ic_wine_menu),
+                                contentDescription = stringResource(R.string.chat_read_menu),
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = menuDropdownExpanded,
+                            onDismissRequest = { menuDropdownExpanded = false },
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.chat_menu_take_photo)) },
+                                onClick = {
+                                    menuDropdownExpanded = false
+                                    onTakeMenuPhoto()
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.chat_menu_choose_photo)) },
+                                onClick = {
+                                    menuDropdownExpanded = false
+                                    onPickMenuPhoto()
+                                },
+                            )
+                        }
                     }
                 }
             },
