@@ -106,7 +106,7 @@ constructor(
         }
 
     override suspend fun describeWineBottle(photo: ByteArray): String {
-        val wineLabel = readWineLabel(photo) ?: throw CouldNotIdentifyBottleException()
+        val wineLabel = readWineLabel(photo)
 
         // TODO if burgundy focused, retrieve vintage info (not built in this app yet)
         val burgundyFocus = settings.burgundyFocus.first()
@@ -133,7 +133,7 @@ constructor(
         )
     }
 
-    private suspend fun readWineLabel(photo: ByteArray): String? {
+    private suspend fun readWineLabel(photo: ByteArray): String {
         return parseWineLabelResponse(
             readImage(model = READ_MENU_MODEL, prompt = readWinePhotoPrompt(), photo = photo, detail = "auto")
         )
