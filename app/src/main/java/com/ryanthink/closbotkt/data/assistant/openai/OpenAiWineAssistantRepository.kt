@@ -194,7 +194,7 @@ constructor(
         var vintage: String? = null
 
         lines.forEach {
-            val kv = it.split(":").map { linePart -> linePart.trim() }
+            val kv = it.split(":", limit = 2).map { linePart -> linePart.trim() }
             if (kv.size == 2) {
                 val value = kv[1]
                 val key = kv.first().lowercase(Locale.ENGLISH)
@@ -214,19 +214,23 @@ constructor(
             }
         }
 
-        if (producer == null || producer.uppercase(Locale.ENGLISH) == "N/A") {
+        if (producer.isNullOrBlank() || isNotApplicable(producer)) {
             throw CouldNotIdentifyBottleException()
         }
 
         val sb = StringBuilder(producer)
-        if (appellation != null) {
+        if (appellation != null && !isNotApplicable(appellation)) {
             sb.append(" $appellation")
         }
-        if (vintage != null) {
+        if (vintage != null && !isNotApplicable(vintage)) {
             sb.append(" $vintage")
         }
 
         return sb.toString()
+    }
+
+    private fun isNotApplicable(s: String): Boolean {
+        return s.uppercase(Locale.ENGLISH) == "N/A"
     }
 
     private companion object {
