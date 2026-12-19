@@ -125,20 +125,26 @@ constructor(
         }
 
     override suspend fun describeWineBottle(photo: ByteArray): String {
-        // 3. if burgundy focused:
-        //  a) embed vector
-        //  b) query pinecone
-        //  c) retrieve vintage info (not built in this app yet)
         val wineLabel = readWineLabel(photo)
 
+        // TODO if burgundy focused, retrieve vintage info (not built in this app yet)
         val burgundyFocus = settings.burgundyFocus.first()
 
+        var instructions = ""
+
+        if (burgundyFocus) {
+            val wineContext: WineContext? = contextsOrEmpty(listOf(wineLabel)).firstOrNull()
+            instructions = sommelierInstructions(true, wineContext)
+        }
+
+        val input = describeWinePrompt(wineLabel, burgundyFocus)
+        Timber.d("Querying OpenAI with instructions $instructions, input $input")
         val response =
             api.createResponse(
                 ResponsesApiRequest(
                     model = MODEL,
-                    instructions = describeWinePrompt(wineLabel, burgundyFocus),
-                    input = wineLabel,
+                    instructions = instructions,
+                    input = input,
                     previousResponseId = previousResponseId,
                 )
             )
