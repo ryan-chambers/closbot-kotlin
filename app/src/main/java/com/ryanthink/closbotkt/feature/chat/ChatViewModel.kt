@@ -112,6 +112,11 @@ constructor(
                 _uiState.update {
                     it.copy(error = ChatError.WINE_BOTTLE_NOT_READ)
                 }
+            } catch(e: Exception) {
+                Timber.e(e, "General exception reading bottle")
+                _uiState.update {
+                    it.copy(error = ChatError.SOMETHING_WENT_WRONG)
+                }
             } finally {
                 _uiState.update {
                     it.copy(isWaiting = false)
