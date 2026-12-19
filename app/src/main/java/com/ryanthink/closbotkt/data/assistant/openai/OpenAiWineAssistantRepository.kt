@@ -135,10 +135,11 @@ constructor(
         if (burgundyFocus) {
             val wineContext: WineContext? = contextsOrEmpty(listOf(wineLabel)).firstOrNull()
             instructions = sommelierInstructions(true, wineContext)
+        } else {
+            instructions = sommelierInstructions(false, null)
         }
 
         val input = describeWinePrompt(wineLabel, burgundyFocus)
-        Timber.d("Querying OpenAI with instructions $instructions, input $input")
         val response =
             api.createResponse(
                 ResponsesApiRequest(

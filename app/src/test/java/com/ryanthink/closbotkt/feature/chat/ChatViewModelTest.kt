@@ -6,7 +6,7 @@ import com.ryanthink.closbotkt.MainDispatcherRule
 import com.ryanthink.closbotkt.data.assistant.CouldNotIdentifyBottleException
 import com.ryanthink.closbotkt.data.assistant.NoWinesOnMenuException
 import com.ryanthink.closbotkt.data.assistant.WineAssistantRepository
-import com.ryanthink.closbotkt.data.menu.FakeMenuPhotoEncoder
+import com.ryanthink.closbotkt.data.menu.FakePhotoEncoder
 import com.ryanthink.closbotkt.data.notes.FakeCameraPhotoFiles
 import com.ryanthink.closbotkt.data.settings.FakeSettingsRepository
 import java.io.IOException
@@ -63,7 +63,7 @@ class ChatViewModelTest {
 
     private val repository = ControlledRepository()
     private val settings = FakeSettingsRepository()
-    private val encoder = FakeMenuPhotoEncoder()
+    private val encoder = FakePhotoEncoder()
     private val cameraFiles = FakeCameraPhotoFiles()
     private val savedStateHandle = SavedStateHandle()
     private lateinit var viewModel: ChatViewModel
