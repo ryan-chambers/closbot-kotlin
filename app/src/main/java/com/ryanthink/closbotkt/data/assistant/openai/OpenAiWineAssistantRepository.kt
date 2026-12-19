@@ -134,7 +134,9 @@ constructor(
     }
 
     private suspend fun readWineLabel(photo: ByteArray): String? {
-        return readImage(model = READ_MENU_MODEL, prompt = readWinePhotoPrompt(), photo = photo, detail = "auto")
+        return parseWineLabelResponse(
+            readImage(model = READ_MENU_MODEL, prompt = readWinePhotoPrompt(), photo = photo, detail = "auto")
+        )
     }
 
     private suspend fun readImage(model: String, prompt: String, photo: ByteArray, detail: String): String? {

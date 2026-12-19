@@ -109,8 +109,6 @@ fun ChatContent(
 ) {
     // The draft is UI element state, not screen state, so it stays here rather than in the ViewModel.
     var draft by rememberSaveable { mutableStateOf("") }
-    var menuDropdownExpanded by rememberSaveable { mutableStateOf(false) }
-    var bottleDropdownExpanded by rememberSaveable { mutableStateOf(value = false) }
     val listState = rememberLazyListState()
 
     // Index of the last row: the greeting, then each message, then the waiting indicator if shown.
@@ -198,7 +196,6 @@ fun ChatContent(
                         onTakePhoto = onTakeMenuPhoto,
                         onChoosePhoto = onPickMenuPhoto,
                     )
-
                 }
             },
         )
