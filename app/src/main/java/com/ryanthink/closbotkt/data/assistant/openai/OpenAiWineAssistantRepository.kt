@@ -131,11 +131,13 @@ constructor(
         //  c) retrieve vintage info (not built in this app yet)
         val wineLabel = readWineLabel(photo)
 
+        val burgundyFocus = settings.burgundyFocus.first()
+
         val response =
             api.createResponse(
                 ResponsesApiRequest(
                     model = MODEL,
-                    instructions = describeWinePrompt(wineLabel),
+                    instructions = describeWinePrompt(wineLabel, burgundyFocus),
                     input = wineLabel,
                     previousResponseId = previousResponseId,
                 )

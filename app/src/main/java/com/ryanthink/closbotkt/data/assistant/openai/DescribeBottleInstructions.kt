@@ -14,9 +14,10 @@ internal fun readWinePhotoPrompt(): String {
         .trimIndent()
 }
 
-internal fun describeWinePrompt(wineLabel: String): String {
+internal fun describeWinePrompt(wineLabel: String, burgundyFocused: Boolean): String {
+    val fromWhere = if (burgundyFocused) "I have a bottle of wine from Burgundy." else ""
     return """
-        Please summarize the wine for me, including any details that could be interesting for a sommelier. Please return text with only markdown formatting. The details of the bottle are as follows: $wineLabel
+        $fromWhere Please summarize the wine for me, including any details that could be interesting for a sommelier. Please return text with only markdown formatting. The details of the bottle are as follows: $wineLabel
     """
         .trimIndent()
 }
