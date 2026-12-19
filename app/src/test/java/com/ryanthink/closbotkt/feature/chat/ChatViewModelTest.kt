@@ -3,6 +3,7 @@ package com.ryanthink.closbotkt.feature.chat
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.ryanthink.closbotkt.MainDispatcherRule
+import com.ryanthink.closbotkt.data.assistant.CouldNotIdentifyBottleException
 import com.ryanthink.closbotkt.data.assistant.NoWinesOnMenuException
 import com.ryanthink.closbotkt.data.assistant.WineAssistantRepository
 import com.ryanthink.closbotkt.data.menu.FakeMenuPhotoEncoder
@@ -46,6 +47,17 @@ class ChatViewModelTest {
         override suspend fun recommendFromMenu(photo: ByteArray): String {
             menuPhotos += photo
             return menuReply.await()
+        }
+
+        /** The photos of bottles sent to be described, in order. */
+        val bottlePhotos = mutableListOf<ByteArray>()
+
+        /** Completes with the description, or fails with the error, when a test decides. */
+        var bottleReply = CompletableDeferred<String>()
+
+        override suspend fun describeWineBottle(photo: ByteArray): String {
+            bottlePhotos += photo
+            return bottleReply.await()
         }
     }
 
@@ -454,6 +466,256 @@ class ChatViewModelTest {
         viewModel.onSendMessage("Hi")
 
         viewModel.onMenuPhotoTaken(true)
+
+        assertEquals(listOf(target), cameraFiles.discarded)
+        assertTrue(encoder.encoded.isEmpty())
+    }
+
+    // --- Describing a bottle from a photo ---
+    // These mirror the menu tests above: a bottle photo is handled in the same way, with its own error.
+
+    private val bottlePhoto = "content://bottle/1"
+
+    @Test
+    fun `picking a bottle photo shows the wait and clears an earlier error`() {
+        viewModel.onSendMessage("Hi")
+        repository.replies.close(IllegalStateException("network down"))
+        assertEquals(ChatError.SOMETHING_WENT_WRONG, viewModel.uiState.value.error)
+
+        viewModel.onBottlePhotoPicked(bottlePhoto)
+
+        val state = viewModel.uiState.value
+        assertTrue(state.isWaiting)
+        assertNull(state.error)
+    }
+
+    @Test
+    fun `the picked bottle photo is encoded and the result sent to the assistant`() {
+        viewModel.onBottlePhotoPicked(bottlePhoto)
+
+        assertEquals(listOf(bottlePhoto), encoder.encoded)
+        assertEquals(1, repository.bottlePhotos.size)
+        assertArrayEquals(bottlePhoto.toByteArray(), repository.bottlePhotos.single())
+        assertTrue("A bottle is not a menu", repository.menuPhotos.isEmpty())
+    }
+
+    @Test
+    fun `the description is added as an assistant message and the wait ends`() {
+        viewModel.onBottlePhotoPicked(bottlePhoto)
+
+        repository.bottleReply.complete("A **lovely** white.")
+
+        val state = viewModel.uiState.value
+        assertEquals(listOf(ChatMessage("A **lovely** white.", ChatSender.ASSISTANT)), state.messages)
+        assertFalse(state.isWaiting)
+        assertNull(state.error)
+    }
+
+    @Test
+    fun `the description follows the conversation so far`() {
+        viewModel.onSendMessage("Hi")
+        repository.replies.trySend("Hello!")
+        repository.replies.close()
+
+        viewModel.onBottlePhotoPicked(bottlePhoto)
+        repository.bottleReply.complete("A lovely white.")
+
+        assertEquals(
+            listOf(
+                ChatMessage("Hi", ChatSender.USER),
+                ChatMessage("Hello!", ChatSender.ASSISTANT),
+                ChatMessage("A lovely white.", ChatSender.ASSISTANT),
+            ),
+            viewModel.uiState.value.messages,
+        )
+    }
+
+    @Test
+    fun `a bottle that cannot be identified says so`() {
+        viewModel.onBottlePhotoPicked(bottlePhoto)
+
+        repository.bottleReply.completeExceptionally(CouldNotIdentifyBottleException())
+
+        val state = viewModel.uiState.value
+        assertEquals(ChatError.WINE_BOTTLE_NOT_READ, state.error)
+        assertFalse(state.isWaiting)
+        assertTrue(state.messages.isEmpty())
+    }
+
+    @Test
+    fun `any other failure to describe the bottle is a general error`() {
+        viewModel.onBottlePhotoPicked(bottlePhoto)
+
+        // Not an IOException: a failed HTTP request or an unexpected reply must not crash the app either.
+        repository.bottleReply.completeExceptionally(IllegalStateException("OpenAI response had no reply text"))
+
+        val state = viewModel.uiState.value
+        assertEquals(ChatError.SOMETHING_WENT_WRONG, state.error)
+        assertFalse(state.isWaiting)
+    }
+
+    @Test
+    fun `a bottle photo that cannot be read is a general error and nothing is sent`() {
+        encoder.failure = IOException("not an image")
+
+        viewModel.onBottlePhotoPicked(bottlePhoto)
+
+        val state = viewModel.uiState.value
+        assertEquals(ChatError.SOMETHING_WENT_WRONG, state.error)
+        assertFalse(state.isWaiting)
+        assertTrue(repository.bottlePhotos.isEmpty())
+    }
+
+    @Test
+    fun `a bottle photo is ignored while a request is in progress`() {
+        viewModel.onSendMessage("Hi")
+
+        viewModel.onBottlePhotoPicked(bottlePhoto)
+
+        assertTrue(encoder.encoded.isEmpty())
+        assertTrue(repository.bottlePhotos.isEmpty())
+        assertEquals(listOf(bottlePhoto), cameraFiles.discarded)
+    }
+
+    @Test
+    fun `a bottle photo is ignored while a menu is being read`() {
+        viewModel.onMenuPhotoPicked(menuPhoto)
+
+        viewModel.onBottlePhotoPicked(bottlePhoto)
+
+        assertTrue(repository.bottlePhotos.isEmpty())
+        assertEquals(listOf(bottlePhoto), cameraFiles.discarded)
+    }
+
+    @Test
+    fun `a menu photo is ignored while a bottle is being described`() {
+        viewModel.onBottlePhotoPicked(bottlePhoto)
+
+        viewModel.onMenuPhotoPicked(menuPhoto)
+
+        assertTrue(repository.menuPhotos.isEmpty())
+        assertEquals(listOf(menuPhoto), cameraFiles.discarded)
+    }
+
+    @Test
+    fun `a message is ignored while a bottle is being described`() {
+        viewModel.onBottlePhotoPicked(bottlePhoto)
+
+        viewModel.onSendMessage("Hi")
+
+        assertTrue(repository.requests.isEmpty())
+        assertTrue(viewModel.uiState.value.messages.isEmpty())
+    }
+
+    @Test
+    fun `chat works again after a bottle`() {
+        viewModel.onBottlePhotoPicked(bottlePhoto)
+        repository.bottleReply.complete("A lovely white.")
+
+        viewModel.onSendMessage("What pairs with it?")
+
+        assertEquals(listOf("What pairs with it?"), repository.requests)
+    }
+
+    @Test
+    fun `the bottle photo is discarded once it has been read, whether or not that worked`() {
+        viewModel.onBottlePhotoPicked(bottlePhoto)
+        repository.bottleReply.complete("A lovely white.")
+        assertEquals(listOf(bottlePhoto), cameraFiles.discarded)
+
+        encoder.failure = IOException("not an image")
+        viewModel.onBottlePhotoPicked("content://bottle/2")
+
+        assertEquals(listOf(bottlePhoto, "content://bottle/2"), cameraFiles.discarded)
+    }
+
+    @Test
+    fun `the bottle photo is discarded when the description fails`() {
+        viewModel.onBottlePhotoPicked(bottlePhoto)
+
+        repository.bottleReply.completeExceptionally(CouldNotIdentifyBottleException())
+
+        assertEquals(listOf(bottlePhoto), cameraFiles.discarded)
+    }
+
+    // --- Taking the bottle photo with the camera ---
+
+    @Test
+    fun `asking to take a bottle photo returns a camera target`() {
+        val target = viewModel.onTakeBottlePhotoRequested()
+
+        assertEquals(cameraFiles.created.single(), target)
+    }
+
+    @Test
+    fun `the bottle photo the camera took is described`() {
+        val target = viewModel.onTakeBottlePhotoRequested()
+
+        viewModel.onBottlePhotoTaken(true)
+
+        assertEquals(listOf(target), encoder.encoded)
+        assertEquals(1, repository.bottlePhotos.size)
+        assertTrue(viewModel.uiState.value.isWaiting)
+    }
+
+    @Test
+    fun `backing out of the camera for a bottle discards the target and asks nothing`() {
+        val target = viewModel.onTakeBottlePhotoRequested()
+
+        viewModel.onBottlePhotoTaken(false)
+
+        assertEquals(listOf(target), cameraFiles.discarded)
+        assertTrue(encoder.encoded.isEmpty())
+        assertEquals(ChatUiState(), viewModel.uiState.value)
+    }
+
+    @Test
+    fun `a camera answer for a bottle with no photo requested is ignored`() {
+        viewModel.onBottlePhotoTaken(true)
+
+        assertTrue(encoder.encoded.isEmpty())
+        assertEquals(ChatUiState(), viewModel.uiState.value)
+    }
+
+    @Test
+    fun `asking again for a bottle photo discards the target that was never used`() {
+        val first = viewModel.onTakeBottlePhotoRequested()
+
+        val second = viewModel.onTakeBottlePhotoRequested()
+
+        assertEquals(listOf(first), cameraFiles.discarded)
+        viewModel.onBottlePhotoTaken(true)
+        assertEquals(listOf(second), encoder.encoded)
+    }
+
+    @Test
+    fun `a camera answer for a bottle counts once`() {
+        viewModel.onTakeBottlePhotoRequested()
+        viewModel.onBottlePhotoTaken(true)
+        repository.bottleReply.complete("A lovely white.")
+
+        viewModel.onBottlePhotoTaken(true)
+
+        assertEquals(1, encoder.encoded.size)
+    }
+
+    @Test
+    fun `the camera answer for a bottle still works if the process was recreated while the camera was open`() {
+        val target = viewModel.onTakeBottlePhotoRequested()
+        val recreated = newViewModel(savedStateHandle = savedStateHandle)
+
+        recreated.onBottlePhotoTaken(true)
+
+        assertEquals(listOf(target), encoder.encoded)
+        assertEquals(1, repository.bottlePhotos.size)
+    }
+
+    @Test
+    fun `a bottle photo the camera took while a request is in progress is discarded`() {
+        val target = viewModel.onTakeBottlePhotoRequested()
+        viewModel.onSendMessage("Hi")
+
+        viewModel.onBottlePhotoTaken(true)
 
         assertEquals(listOf(target), cameraFiles.discarded)
         assertTrue(encoder.encoded.isEmpty())

@@ -23,4 +23,11 @@ class FakeWineAssistantRepositoryTest {
 
         assertEquals("From this menu, my fake response is to try the **2020 Chablis**.", recommendation)
     }
+
+    @Test
+    fun `describeWineBottle returns a canned markdown description`() = runTest {
+        val description = repository.describeWineBottle(byteArrayOf(1, 2, 3))
+
+        assertEquals("This bottle of 2019 looks **simply wonderful**.", description)
+    }
 }
