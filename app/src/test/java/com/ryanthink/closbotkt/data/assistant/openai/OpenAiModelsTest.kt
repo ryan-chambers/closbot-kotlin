@@ -134,7 +134,7 @@ class OpenAiModelsTest {
     }
 
     @Test
-    fun `by default copying text out of a photo uses no reasoning and the rest low`() = runTest {
+    fun `by default extracting text from a photo uses no reasoning and the rest low`() = runTest {
         enqueueReplies("Hello!", "Chablis", "Try the Chablis.", "Producer: Domaine Leflaive", "A lovely white.")
         val repository = repository(OpenAiModels())
 

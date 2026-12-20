@@ -31,19 +31,19 @@ data class ModelChoice(val model: String, val reasoningEffort: ReasoningEffort) 
  * separate so that each can be tuned on its own.
  *
  * All five use [LUNA], OpenAI's replacement for `gpt-4o-mini` (which shuts down on 2027-01-14) and `gpt-5.4-nano`
- * (2027-04-01). The two jobs that only copy what is in a photo ([menuReading] and [labelReading]) use no reasoning: in
- * the live comparison (`OpenAiModelComparisonLiveTest`) that read all 37 wines of a test menu, and was faster than any
- * reasoning, with the larger [TERRA] no better. The jobs that write an answer keep [LOW] reasoning.
+ * (2027-04-01). The two jobs that only extract what is in a photo ([menuReading] and [labelReading]) use no reasoning:
+ * in the live comparison (`OpenAiModelComparisonLiveTest`) that read all 37 wines of a test menu, and was faster than
+ * any reasoning, with the larger [TERRA] no better. The jobs that write an answer keep [LOW] reasoning.
  */
 data class OpenAiModels(
     /** Answering the user's chat messages. */
     val chat: ModelChoice = ANSWERING,
     /** Reading the wines from a photo of a menu. */
-    val menuReading: ModelChoice = COPYING,
+    val menuReading: ModelChoice = EXTRACTION,
     /** Recommending from the wines read from a menu. */
     val menuSummary: ModelChoice = ANSWERING,
     /** Reading the producer, appellation and vintage from a photo of a bottle's label. */
-    val labelReading: ModelChoice = COPYING,
+    val labelReading: ModelChoice = EXTRACTION,
     /** Describing a bottle once its label has been read. */
     val bottleDescription: ModelChoice = ANSWERING,
 ) {
@@ -54,7 +54,7 @@ data class OpenAiModels(
         /** For the jobs that write an answer. */
         val ANSWERING = ModelChoice(LUNA, ReasoningEffort.LOW)
 
-        /** For the jobs that copy text out of a photo. */
-        val COPYING = ModelChoice(LUNA, ReasoningEffort.NONE)
+        /** For the jobs that pull text out of a photo, which need no thinking. */
+        val EXTRACTION = ModelChoice(LUNA, ReasoningEffort.NONE)
     }
 }
