@@ -3,6 +3,7 @@ package com.ryanthink.closbotkt.data.assistant.openai
 import com.ryanthink.closbotkt.data.LiveServices
 import com.ryanthink.closbotkt.data.knowledge.KnowledgeBase
 import com.ryanthink.closbotkt.data.knowledge.WineContext
+import com.ryanthink.closbotkt.data.liveModels
 import com.ryanthink.closbotkt.data.settings.FakeSettingsRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -22,6 +23,9 @@ import org.junit.Test
  *
  * It skips itself when the environment variables listed on [LiveServices] are missing, so `check` stays green offline.
  * Each test makes real, billable calls (a few cents at most).
+ *
+ * The models come from the app's defaults, or from the `OPENAI_MODEL`-style variables described on [liveModels], so the
+ * same tests can be run against another model. To compare models side by side, see [OpenAiModelComparisonLiveTest].
  *
  * Gradle does not treat environment variables as test inputs, so a repeat run reports the task as up to date. Run it
  * with `./gradlew testDemoDebugUnitTest --tests '*OpenAiWineAssistantRepositoryLiveTest' --rerun`. The results are
@@ -53,7 +57,9 @@ class OpenAiWineAssistantRepositoryLiveTest {
     fun setUp() {
         val services = LiveServices.fromEnvironmentOrSkip()
         knowledge = WatchingKnowledgeBase(services.knowledge)
-        repository = OpenAiWineAssistantRepository(services.openAi, knowledge, settings)
+        val models = liveModels()
+        println("Models: $models")
+        repository = OpenAiWineAssistantRepository(services.openAi, knowledge, settings, models)
     }
 
     @Test

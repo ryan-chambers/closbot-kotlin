@@ -31,6 +31,7 @@ constructor(
     private val api: OpenAiApi,
     private val knowledge: KnowledgeBase,
     private val settings: SettingsRepository,
+    private val models: OpenAiModels = OpenAiModels(),
 ) : WineAssistantRepository {
 
     private var previousResponseId: String? = null
@@ -47,10 +48,11 @@ constructor(
             respond(
                 request =
                     ResponsesApiRequest(
-                        model = MODEL,
+                        model = models.chat.model,
                         instructions = instructions,
                         input = trimmedMessage,
                         previousResponseId = previousResponseId,
+                        reasoning = models.chat.reasoning,
                     )
             )
         )
@@ -68,7 +70,7 @@ constructor(
     private suspend fun readWines(photo: ByteArray): List<String> {
         val wineMenuResponse =
             readImage(
-                model = MODEL,
+                choice = models.menuReading,
                 prompt = menuReadingPrompt(),
                 photo = photo,
                 detail = "high",
@@ -84,9 +86,10 @@ constructor(
     private suspend fun summarize(wines: List<String>, burgundyFocus: Boolean, contexts: List<WineContext>): String {
         return respond(
             ResponsesApiRequest(
-                model = MODEL,
+                model = models.menuSummary.model,
                 instructions = menuSummaryInstructions(burgundyFocus, contexts),
                 input = wines.joinToString("\n"),
+                reasoning = models.menuSummary.reasoning,
             )
         )
     }
@@ -125,24 +128,26 @@ constructor(
         return respond(
             request =
                 ResponsesApiRequest(
-                    model = MODEL,
+                    model = models.bottleDescription.model,
                     instructions = instructions,
                     input = input,
                     previousResponseId = previousResponseId,
+                    reasoning = models.bottleDescription.reasoning,
                 )
         )
     }
 
     private suspend fun readWineLabel(photo: ByteArray): String {
         return parseWineLabelResponse(
-            readImage(model = READ_MENU_MODEL, prompt = readWinePhotoPrompt(), photo = photo, detail = "auto")
+            readImage(choice = models.labelReading, prompt = readWinePhotoPrompt(), photo = photo, detail = "auto")
         )
     }
 
-    private suspend fun readImage(model: String, prompt: String, photo: ByteArray, detail: String): String? {
+    private suspend fun readImage(choice: ModelChoice, prompt: String, photo: ByteArray, detail: String): String? {
         val url = "data:image/jpeg;base64," + Base64.getEncoder().encodeToString(photo)
         val message = InputMessage("user", listOf(InputContent.Text(prompt), InputContent.Image(url, detail)))
-        return api.createImageResponse(ResponsesApiImageRequest(model, listOf(message))).outputText()
+        return api.createImageResponse(ResponsesApiImageRequest(choice.model, listOf(message), choice.reasoning))
+            .outputText()
     }
 
     private suspend fun respond(request: ResponsesApiRequest): String {
@@ -199,10 +204,5 @@ constructor(
 
     private fun isNotApplicable(s: String): Boolean {
         return s.uppercase(Locale.ENGLISH) == "N/A"
-    }
-
-    private companion object {
-        const val MODEL = "gpt-4o-mini"
-        const val READ_MENU_MODEL = "gpt-5.4-nano"
     }
 }
