@@ -13,6 +13,7 @@ data class ResponsesApiRequest(
     val instructions: String,
     val input: String,
     @SerialName("previous_response_id") val previousResponseId: String? = null,
+    val reasoning: Reasoning? = null,
 )
 
 @Serializable
@@ -30,7 +31,12 @@ data class InputMessage(
     val content: List<InputContent>,
 )
 
-@Serializable data class ResponsesApiImageRequest(val model: String, val input: List<InputMessage>)
+@Serializable
+data class ResponsesApiImageRequest(
+    val model: String,
+    val input: List<InputMessage>,
+    val reasoning: Reasoning? = null,
+)
 
 /**
  * The real response has many more fields (usage, status, timestamps, …). Only the ones this app reads are modelled
