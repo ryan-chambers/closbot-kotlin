@@ -26,6 +26,7 @@ object OpenAiNetworkModule {
         val client =
             OkHttpClient.Builder()
                 .addInterceptor(OpenAiAuthInterceptor(apiKey = BuildConfig.OPENAI_API_KEY))
+                .allowSlowOpenAiReplies()
                 .addDebugHttpLogging()
                 .build()
         val json = Json { ignoreUnknownKeys = true }

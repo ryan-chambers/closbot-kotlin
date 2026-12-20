@@ -3,6 +3,7 @@ package com.ryanthink.closbotkt.data
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
 import com.ryanthink.closbotkt.data.assistant.openai.OpenAiApi
 import com.ryanthink.closbotkt.data.assistant.openai.OpenAiAuthInterceptor
+import com.ryanthink.closbotkt.data.assistant.openai.allowSlowOpenAiReplies
 import com.ryanthink.closbotkt.data.knowledge.OpenAiEmbedder
 import com.ryanthink.closbotkt.data.knowledge.pinecone.PineconeApi
 import com.ryanthink.closbotkt.data.knowledge.pinecone.PineconeAuthInterceptor
@@ -33,7 +34,9 @@ class LiveServices private constructor(val openAi: OpenAiApi, val knowledge: Pin
         private fun openAiApi(key: String): OpenAiApi =
             Retrofit.Builder()
                 .baseUrl("https://api.openai.com/v1/")
-                .client(OkHttpClient.Builder().addInterceptor(OpenAiAuthInterceptor(key)).build())
+                .client(
+                    OkHttpClient.Builder().addInterceptor(OpenAiAuthInterceptor(key)).allowSlowOpenAiReplies().build()
+                )
                 .addConverterFactory(converter)
                 .build()
                 .create(OpenAiApi::class.java)
