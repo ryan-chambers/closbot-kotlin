@@ -1,5 +1,4 @@
 TODO
-- need to upgrade to new OpenAI models
 - more experimenting with suspend vs. flow. How similar are they to Promise vs. Observable?
 
 DONE
@@ -10,3 +9,4 @@ DONE
 - lib.versions.toml:
     - use markdown version
 - log error with Timber
+- need to upgrade to new OpenAI models
