@@ -11,19 +11,25 @@ import org.junit.Test
 /** How the live tests choose their models from environment variables (see [liveModels]). */
 class LiveModelsTest {
 
-    private val luna = ModelChoice("gpt-6-luna", ReasoningEffort.LOW)
-
     @Test
     fun `with nothing set the app's defaults are used`() {
         assertEquals(OpenAiModels(), liveModels(emptyMap()))
     }
 
     @Test
-    fun `a model applies to every kind of request and keeps the default effort`() {
+    fun `a model applies to every kind of request and keeps each one's default effort`() {
         val models = liveModels(mapOf("OPENAI_MODEL" to "gpt-6.1-terra"))
 
-        val terra = ModelChoice("gpt-6.1-terra", ReasoningEffort.LOW)
-        assertEquals(OpenAiModels(terra, terra, terra, terra, terra), models)
+        assertEquals(
+            OpenAiModels(
+                chat = ModelChoice("gpt-6.1-terra", ReasoningEffort.LOW),
+                menuReading = ModelChoice("gpt-6.1-terra", ReasoningEffort.NONE),
+                menuSummary = ModelChoice("gpt-6.1-terra", ReasoningEffort.LOW),
+                labelReading = ModelChoice("gpt-6.1-terra", ReasoningEffort.NONE),
+                bottleDescription = ModelChoice("gpt-6.1-terra", ReasoningEffort.LOW),
+            ),
+            models,
+        )
     }
 
     @Test
@@ -45,10 +51,7 @@ class LiveModelsTest {
             )
 
         assertEquals(ModelChoice("gpt-6.1-terra", ReasoningEffort.HIGH), models.menuReading)
-        assertEquals(luna, models.chat)
-        assertEquals(luna, models.menuSummary)
-        assertEquals(luna, models.labelReading)
-        assertEquals(luna, models.bottleDescription)
+        assertEquals(OpenAiModels().copy(menuReading = models.menuReading), models)
     }
 
     @Test
@@ -84,7 +87,7 @@ class LiveModelsTest {
     @Test
     fun `a model and an effort are read from model colon effort`() {
         assertEquals(ModelChoice("gpt-6.1-terra", ReasoningEffort.MEDIUM), parseModelChoice("gpt-6.1-terra:medium"))
-        assertEquals(luna, parseModelChoice(" gpt-6-luna : LOW "))
+        assertEquals(ModelChoice("gpt-6-luna", ReasoningEffort.LOW), parseModelChoice(" gpt-6-luna : LOW "))
     }
 
     @Test

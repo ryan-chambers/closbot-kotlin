@@ -134,7 +134,7 @@ class OpenAiModelsTest {
     }
 
     @Test
-    fun `by default every request asks for the same small model at low effort`() = runTest {
+    fun `by default copying text out of a photo uses no reasoning and the rest low`() = runTest {
         enqueueReplies("Hello!", "Chablis", "Try the Chablis.", "Producer: Domaine Leflaive", "A lovely white.")
         val repository = repository(OpenAiModels())
 
@@ -142,7 +142,12 @@ class OpenAiModelsTest {
         repository.recommendFromMenu(photo)
         repository.describeWineBottle(photo)
 
-        repeat(5) { nextRequest().assertAsks(ModelChoice("gpt-6-luna", ReasoningEffort.LOW)) }
+        val luna = "gpt-6-luna"
+        nextRequest().assertAsks(ModelChoice(luna, ReasoningEffort.LOW)) // chat
+        nextRequest().assertAsks(ModelChoice(luna, ReasoningEffort.NONE)) // reading the menu
+        nextRequest().assertAsks(ModelChoice(luna, ReasoningEffort.LOW)) // recommending from it
+        nextRequest().assertAsks(ModelChoice(luna, ReasoningEffort.NONE)) // reading the label
+        nextRequest().assertAsks(ModelChoice(luna, ReasoningEffort.LOW)) // describing the bottle
     }
 
     @Test

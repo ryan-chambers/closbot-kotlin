@@ -12,7 +12,8 @@ import com.ryanthink.closbotkt.data.assistant.openai.ReasoningEffort
  * - `OPENAI_MENU_MODEL` and `OPENAI_MENU_REASONING_EFFORT`: the same, for reading the menu photo only (the hardest job,
  *   so the one most likely to need a bigger model). They win over the two above.
  *
- * Anything left out keeps the app's default. A value that is not an effort fails with a message that lists them.
+ * Anything left out keeps the app's default for that kind of request. A value that is not an effort fails with a
+ * message that lists them.
  */
 fun liveModels(environment: Map<String, String> = System.getenv()): OpenAiModels {
     fun ModelChoice.with(modelName: String?, effortName: String?) =
@@ -21,14 +22,18 @@ fun liveModels(environment: Map<String, String> = System.getenv()): OpenAiModels
             reasoningEffort = effortName?.takeIf { it.isNotBlank() }?.let(::parseEffort) ?: reasoningEffort,
         )
 
-    val everything = OpenAiModels.DEFAULT.with(environment["OPENAI_MODEL"], environment["OPENAI_REASONING_EFFORT"])
-    val menuReading = everything.with(environment["OPENAI_MENU_MODEL"], environment["OPENAI_MENU_REASONING_EFFORT"])
+    val defaults = OpenAiModels()
+    fun ModelChoice.everywhere() = with(environment["OPENAI_MODEL"], environment["OPENAI_REASONING_EFFORT"])
+
     return OpenAiModels(
-        chat = everything,
-        menuReading = menuReading,
-        menuSummary = everything,
-        labelReading = everything,
-        bottleDescription = everything,
+        chat = defaults.chat.everywhere(),
+        menuReading =
+            defaults.menuReading
+                .everywhere()
+                .with(environment["OPENAI_MENU_MODEL"], environment["OPENAI_MENU_REASONING_EFFORT"]),
+        menuSummary = defaults.menuSummary.everywhere(),
+        labelReading = defaults.labelReading.everywhere(),
+        bottleDescription = defaults.bottleDescription.everywhere(),
     )
 }
 
@@ -37,7 +42,7 @@ fun parseModelChoice(text: String): ModelChoice {
     val model = text.substringBefore(":").trim()
     val effort = text.substringAfter(":", missingDelimiterValue = "").trim()
     require(model.isNotEmpty()) { "No model in \"$text\"" }
-    return ModelChoice(model, if (effort.isEmpty()) OpenAiModels.DEFAULT.reasoningEffort else parseEffort(effort))
+    return ModelChoice(model, if (effort.isEmpty()) OpenAiModels.ANSWERING.reasoningEffort else parseEffort(effort))
 }
 
 private fun parseEffort(name: String): ReasoningEffort =
