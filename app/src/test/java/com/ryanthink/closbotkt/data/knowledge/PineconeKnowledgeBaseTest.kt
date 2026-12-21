@@ -4,6 +4,8 @@ import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFact
 import com.ryanthink.closbotkt.data.knowledge.pinecone.PineconeApi
 import com.ryanthink.closbotkt.data.knowledge.pinecone.PineconeAuthInterceptor
 import com.ryanthink.closbotkt.data.knowledge.pinecone.PineconeKnowledgeBase
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.system.measureTimeMillis
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -16,11 +18,14 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import retrofit2.HttpException
@@ -86,6 +91,49 @@ class PineconeKnowledgeBaseTest {
     private fun enqueueMatches(vararg matches: String) {
         server.enqueue(MockResponse().setBody("""{"matches":[${matches.joinToString(",")}]}"""))
     }
+
+    /**
+     * Answers each search by looking at its vector, so what a question gets back does not depend on which search
+     * reaches the server first (the searches for several questions run at the same time). It also counts how many
+     * searches the server is working on at once, and can make some of them slow.
+     */
+    private class SearchDispatcher(private val reply: (vector: List<Float>) -> Reply) : Dispatcher() {
+        class Reply(val response: MockResponse, val delayMillis: Long = 0)
+
+        private val inFlight = AtomicInteger()
+
+        /** The most searches that were being answered at the same moment. */
+        val mostAtOnce = AtomicInteger()
+
+        override fun dispatch(request: RecordedRequest): MockResponse {
+            // A copy, so the body is still there if a test takes the request afterwards.
+            val vector =
+                Json.parseToJsonElement(request.body.clone().readUtf8()).jsonObject.getValue("vector").jsonArray.map {
+                    it.jsonPrimitive.content.toFloat()
+                }
+            mostAtOnce.accumulateAndGet(inFlight.incrementAndGet()) { a, b -> maxOf(a, b) }
+            try {
+                val reply = reply(vector)
+                Thread.sleep(reply.delayMillis)
+                return reply.response
+            } finally {
+                inFlight.decrementAndGet()
+            }
+        }
+    }
+
+    private fun matches(vararg matches: String, delayMillis: Long = 0) =
+        SearchDispatcher.Reply(
+            MockResponse().setBody("""{"matches":[${matches.joinToString(",")}]}"""),
+            delayMillis,
+        )
+
+    private fun failure(code: Int = 500) =
+        SearchDispatcher.Reply(MockResponse().setResponseCode(code).setBody("""{"message":"oops"}"""))
+
+    /** The vectors [FakeEmbedder] gives "Chablis" and "Meursault", so a dispatcher can tell the searches apart. */
+    private val chablisVector = listOf(0.5f, 0.25f)
+    private val meursaultVector = listOf(0.75f, 0.125f)
 
     @Test
     fun `searches with the embedded question`() = runTest {
@@ -195,7 +243,7 @@ class PineconeKnowledgeBaseTest {
         assertEquals(401, error.code())
     }
 
-    // --- Several questions at once: one embedding request, then one search each, one after the other ---
+    // --- Several questions at once: one embedding request, then one search each, all at the same time ---
 
     @Test
     fun `embeds all the questions together`() = runTest {
@@ -223,13 +271,18 @@ class PineconeKnowledgeBaseTest {
                     .jsonArray
                     .map { element -> element.jsonPrimitive.content.toFloat() }
             }
-        assertEquals(listOf(listOf(0.5f, 0.25f), listOf(0.75f, 0.125f)), vectors)
+        // The searches run at the same time, so either may arrive first.
+        assertEquals(setOf(chablisVector, meursaultVector), vectors.toSet())
     }
 
     @Test
     fun `answers each question with its own context, in the order asked`() = runTest {
-        enqueueMatches(match("1", 0.75, "Chablis note", "My Notes"))
-        enqueueMatches(match("2", 0.5, "Meursault fact", "Guide"))
+        server.dispatcher = SearchDispatcher { vector ->
+            when (vector) {
+                chablisVector -> matches(match("1", 0.75, "Chablis note", "My Notes"))
+                else -> matches(match("2", 0.5, "Meursault fact", "Guide"))
+            }
+        }
 
         val contexts = knowledge.contextFor(listOf("Chablis", "Meursault"))
 
@@ -238,6 +291,22 @@ class PineconeKnowledgeBaseTest {
         assertEquals(emptyList<RagQueryResult>(), contexts[0].otherContext)
         assertEquals(emptyList<RagQueryResult>(), contexts[1].personalNotes)
         assertEquals(listOf("Meursault fact (Source: Guide)"), contexts[1].otherContext.map { it.content })
+    }
+
+    @Test
+    fun `keeps the order asked even when an earlier question is answered last`() {
+        server.dispatcher = SearchDispatcher { vector ->
+            when (vector) {
+                // The first question is the slow one, so the second is answered before it.
+                chablisVector -> matches(match("1", 0.75, "Chablis note", "My Notes"), delayMillis = 400)
+                else -> matches(match("2", 0.5, "Meursault note", "My Notes"))
+            }
+        }
+
+        val contexts = runBlocking { knowledge.contextFor(listOf("Chablis", "Meursault")) }
+
+        assertEquals(listOf("Chablis note"), contexts[0].personalNotes.map { it.content })
+        assertEquals(listOf("Meursault note"), contexts[1].personalNotes.map { it.content })
     }
 
     @Test
@@ -250,8 +319,7 @@ class PineconeKnowledgeBaseTest {
 
     @Test
     fun `a failed search fails the whole batch`() {
-        enqueueMatches()
-        server.enqueue(MockResponse().setResponseCode(500).setBody("""{"message":"oops"}"""))
+        server.dispatcher = SearchDispatcher { vector -> if (vector == meursaultVector) failure(500) else matches() }
 
         val error =
             assertThrows(HttpException::class.java) {
@@ -259,5 +327,51 @@ class PineconeKnowledgeBaseTest {
             }
 
         assertEquals(500, error.code())
+    }
+
+    // --- The searches do not wait for one another ---
+    // A menu has dozens of wines, and one search takes a fraction of a second, so one after the other it adds up to
+    // seconds of waiting. The OkHttp client already limits itself to five requests at a time to one host, so nothing
+    // more is needed to be polite to Pinecone.
+
+    @Test
+    fun `the searches run at the same time`() {
+        val dispatcher = SearchDispatcher { matches(delayMillis = 300) }
+        server.dispatcher = dispatcher
+
+        runBlocking { knowledge.contextFor(listOf("Chablis", "Meursault", "Puligny")) }
+
+        assertEquals(3, server.requestCount)
+        assertTrue(
+            "One search waited for the one before it (most at once: ${dispatcher.mostAtOnce.get()})",
+            dispatcher.mostAtOnce.get() >= 2,
+        )
+    }
+
+    @Test
+    fun `many questions take about as long as one`() {
+        // Ten searches of a third of a second each: three and a half seconds one after the other.
+        server.dispatcher = SearchDispatcher { matches(delayMillis = 300) }
+        val questions = List(10) { "Wine $it" }
+
+        val millis = measureTimeMillis { runBlocking { knowledge.contextFor(questions) } }
+
+        assertTrue("Took $millis ms, so the searches were not at the same time", millis < 2000)
+    }
+
+    @Test
+    fun `a failed search does not wait for the slow ones`() {
+        server.dispatcher = SearchDispatcher { vector ->
+            // The first question's search takes three seconds; the second fails at once.
+            if (vector == chablisVector) matches(delayMillis = 3000) else failure(500)
+        }
+
+        val millis = measureTimeMillis {
+            assertThrows(HttpException::class.java) {
+                runBlocking { knowledge.contextFor(listOf("Chablis", "Meursault")) }
+            }
+        }
+
+        assertTrue("Waited $millis ms for a search that no longer mattered", millis < 2000)
     }
 }
