@@ -1,7 +1,7 @@
 package com.ryanthink.closbotkt.data.notes
 
 import androidx.room.TypeConverter
-import java.time.Instant
+import kotlin.time.Instant
 
 /**
  * Room only persists primitive columns, so [WineNoteEntity.labels] and [WineNoteEntity.createdAt] need explicit
@@ -10,9 +10,9 @@ import java.time.Instant
  */
 class Converters {
 
-    @TypeConverter fun fromInstant(value: Instant?): Long? = value?.toEpochMilli()
+    @TypeConverter fun fromInstant(value: Instant?): Long? = value?.toEpochMilliseconds()
 
-    @TypeConverter fun toInstant(value: Long?): Instant? = value?.let(Instant::ofEpochMilli)
+    @TypeConverter fun toInstant(value: Long?): Instant? = value?.let(Instant::fromEpochMilliseconds)
 
     @TypeConverter fun fromLabels(value: List<String>): String = value.joinToString(LABEL_SEPARATOR)
 

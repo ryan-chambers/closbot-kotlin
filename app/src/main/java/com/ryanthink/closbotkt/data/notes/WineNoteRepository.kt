@@ -1,6 +1,6 @@
 package com.ryanthink.closbotkt.data.notes
 
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 
 interface WineNoteRepository {

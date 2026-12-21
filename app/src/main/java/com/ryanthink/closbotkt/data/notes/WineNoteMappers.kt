@@ -1,6 +1,6 @@
 package com.ryanthink.closbotkt.data.notes
 
-import java.time.Instant
+import kotlin.time.Instant
 
 internal fun WineNoteEntity.toDomain() =
     WineNote(

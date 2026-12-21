@@ -7,7 +7,7 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
-import java.time.Clock
+import kotlin.time.Clock
 
 /**
  * Notes are stored in Room in every flavor, so unlike the assistant binding this one lives in `main` rather than being
@@ -23,6 +23,6 @@ abstract class NotesRepositoryModule {
 
     companion object {
         /** Injected rather than calling `Instant.now()` directly so tests can pin the time. */
-        @Provides fun provideClock(): Clock = Clock.systemUTC()
+        @Provides fun provideClock(): Clock = Clock.System
     }
 }
