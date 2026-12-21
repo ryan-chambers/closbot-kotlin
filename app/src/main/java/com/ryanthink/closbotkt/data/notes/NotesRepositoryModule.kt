@@ -1,5 +1,7 @@
 package com.ryanthink.closbotkt.data.notes
 
+import com.ryanthink.closbotkt.data.backup.BackupService
+import com.ryanthink.closbotkt.data.backup.ZipBackupService
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -16,6 +18,8 @@ import java.time.Clock
 abstract class NotesRepositoryModule {
 
     @Binds abstract fun bindWineNoteRepository(impl: RoomWineNoteRepository): WineNoteRepository
+
+    @Binds abstract fun bindBackupService(impl: ZipBackupService): BackupService
 
     companion object {
         /** Injected rather than calling `Instant.now()` directly so tests can pin the time. */

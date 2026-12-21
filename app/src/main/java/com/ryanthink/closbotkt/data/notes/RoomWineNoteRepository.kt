@@ -1,6 +1,7 @@
 package com.ryanthink.closbotkt.data.notes
 
 import java.time.Clock
+import java.time.Instant
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -19,6 +20,8 @@ constructor(
     override suspend fun getNote(id: Long): WineNote? = dao.getById(id)?.toDomain()
 
     override suspend fun addNote(note: NewWineNote): Long = dao.insert(note.toEntity(createdAt = clock.instant()))
+
+    override suspend fun restoreNote(note: NewWineNote, createdAt: Instant): Long = TODO("insert with createdAt")
 
     override suspend fun updateNote(note: WineNote) = dao.update(note.toEntity())
 

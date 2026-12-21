@@ -37,6 +37,20 @@ class PhotoStorage(private val directory: File) {
     }
 
     /**
+     * Copies [source] into the photo directory under [fileName], closes it, and replaces any photo already stored under
+     * that name. Used to put a photo back under the name its note already has, when restoring a backup.
+     *
+     * A failed copy leaves no partial file behind.
+     *
+     * @throws IllegalArgumentException if [fileName] is not a plain file name: it must not be empty, `.` or `..`, or
+     *   contain a `/` or a `\`, so a name can never lead outside the photo directory. Nothing is written or closed.
+     * @throws IOException if [source] can't be read or the photo can't be written
+     */
+    fun copyInAs(fileName: String, source: InputStream) {
+        TODO("check the name, then copy like copyIn does")
+    }
+
+    /**
      * Deletes the photo. Does nothing if there is no such photo, so repeating a delete is safe.
      *
      * @throws IOException if the photo exists but can't be deleted

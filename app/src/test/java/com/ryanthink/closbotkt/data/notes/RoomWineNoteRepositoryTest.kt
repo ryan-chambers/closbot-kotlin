@@ -136,4 +136,43 @@ class RoomWineNoteRepositoryTest {
             assertEquals(listOf("Chablis"), awaitItem().map { it.details })
         }
     }
+
+    // --- Putting a note back from a backup ---
+
+    @Test
+    fun `restoreNote keeps the given time, not the time now`() = runTest {
+        val then = Instant.parse("2024-01-15T10:20:30Z")
+
+        val id = repository.restoreNote(NewWineNote("a", "Chablis", listOf("white")), createdAt = then)
+
+        assertEquals(WineNote(id, "a", "Chablis", listOf("white"), then), repository.getNote(id))
+    }
+
+    @Test
+    fun `restoreNote gives each note an id of its own`() = runTest {
+        val then = Instant.parse("2024-01-15T10:20:30Z")
+
+        val first = repository.restoreNote(NewWineNote("a", "one"), then)
+        val second = repository.restoreNote(NewWineNote("b", "two"), then)
+        val added = repository.addNote(NewWineNote("c", "three"))
+
+        assertEquals(3, setOf(first, second, added).size)
+    }
+
+    @Test
+    fun `restoreNote does not touch the photo files`() = runTest {
+        val photoFileName = photoStorage.copyIn(byteArrayOf(1, 2, 3).inputStream())
+
+        repository.restoreNote(NewWineNote(photoFileName, "Chablis"), Instant.parse("2024-01-15T10:20:30Z"))
+
+        assertTrue(photoStorage.fileFor(photoFileName).exists())
+    }
+
+    @Test
+    fun `restoreNote does not need the photo to exist`() = runTest {
+        val id =
+            repository.restoreNote(NewWineNote("never-stored", "words only"), Instant.parse("2024-01-15T10:20:30Z"))
+
+        assertEquals("words only", repository.getNote(id)?.details)
+    }
 }
