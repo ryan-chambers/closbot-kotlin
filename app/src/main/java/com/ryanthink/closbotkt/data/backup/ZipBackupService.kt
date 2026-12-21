@@ -46,7 +46,7 @@ constructor(
     override suspend fun export(output: OutputStream): ExportSummary {
         // 1. Read the notes and turn them into the file's JSON (this part is done).
         val allNotes: List<BackupNote> =
-            notes.observeNotes().first().map {
+            notes.observeNotes().first().reversed().map {
                 BackupNote(
                     photoFileName = it.photoFileName,
                     details = it.details,
@@ -56,6 +56,8 @@ constructor(
             }
         val backup = BackupFile(format = 1, notes = allNotes)
         val notesJson = Json.encodeToString(backup)
+        var foundPhotos = 0
+        var missingPhotos = 0
 
         // 2. Write the zip. Everything blocking goes on the IO dispatcher.
         withContext(Dispatchers.IO) {
@@ -67,18 +69,22 @@ constructor(
                 zip.write(notesJson.toByteArray())
                 zip.closeEntry()
 
-                // 2b. Then one entry per note:
-                //     val file = photos.fileFor(note.photoFileName)
-                //     - if the file does not exist: count it as missing and carry on (the note is still in notes.json)
-                //     - otherwise: putNextEntry(ZipEntry("photos/${note.photoFileName}")),
-                //       file.inputStream().use { it.copyTo(zip) }, closeEntry(), and count the photo.
-                //     Don't read the photo into memory with readBytes(): photos are camera sized and there can be
-                //     hundreds; copyTo streams it.
+                allNotes.forEach { note ->
+                    val file = photos.fileFor(note.photoFileName)
+                    if (file.exists()) {
+                        foundPhotos++
+                        zip.putNextEntry(ZipEntry("photos/${note.photoFileName}"))
+                        file.inputStream().use { it.copyTo(zip) }
+                        zip.closeEntry()
+                    } else {
+                        missingPhotos++
+                    }
+                }
             }
         }
 
         // 3. Report what was written. IOExceptions (disk full, the user's file went away) are left to propagate.
-        return ExportSummary(notes = allNotes.size, photos = 0, missingPhotos = 0)
+        return ExportSummary(notes = allNotes.size, photos = foundPhotos, missingPhotos = missingPhotos)
     }
 
     override suspend fun restore(input: InputStream): RestoreSummary {
@@ -106,9 +112,11 @@ constructor(
 
                 // 5. Insert the new notes with notes.restoreNote(NewWineNote(...), createdAt) (this is done below, in
                 //    its simplest form), counting those whose photo never turned up in the zip as "missingPhotos".
-                val notesJson = zip.reader().readText()
-                val allNotes = Json.decodeFromString<List<BackupNote>>(notesJson)
-                allNotes.forEach { note ->
+                val backupJson = zip.reader().readText()
+                val allNotes = Json.decodeFromString<BackupFile>(backupJson)
+
+                // format is unused for now
+                allNotes.notes.forEach { note ->
                     val newNote =
                         NewWineNote(
                             photoFileName = note.photoFileName,
