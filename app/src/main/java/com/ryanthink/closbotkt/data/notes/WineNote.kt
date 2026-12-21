@@ -1,7 +1,6 @@
 package com.ryanthink.closbotkt.data.notes
 
 import kotlin.time.Instant
-import kotlinx.serialization.Serializable
 
 /**
  * A saved wine note as the rest of the app sees it.
@@ -18,7 +17,6 @@ import kotlinx.serialization.Serializable
  * - If the two ever stop diverging, collapsing them into one class is a cheap, mechanical change; going the other way
  *   is not.
  */
-@Serializable
 data class WineNote(
     val id: Long,
     val photoFileName: String,
