@@ -5,13 +5,20 @@ import com.ryanthink.closbotkt.data.knowledge.KnowledgeBase
 import com.ryanthink.closbotkt.data.knowledge.RagQueryResult
 import com.ryanthink.closbotkt.data.knowledge.WineContext
 import javax.inject.Inject
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 
 class PineconeKnowledgeBase @Inject constructor(private val embedder: Embedder, private val api: PineconeApi) :
     KnowledgeBase {
 
     override suspend fun contextFor(queries: List<String>): List<WineContext> {
         val embeddings = embedder.embedAll(queries)
-        return List(queries.size) { index -> singleQuery(embeddings[index]) }
+        // The searches run at the same time (a menu has dozens of wines, and one after another they add up to
+        // seconds). The OkHttp client already runs at most five requests to one host at once, so there is no need
+        // for a limit here. awaitAll gives the results in the order the searches were started, and if one fails the
+        // scope cancels the others and rethrows, so a failure still fails the whole call, straight away.
+        return coroutineScope { embeddings.map { async { singleQuery(it) } }.awaitAll() }
     }
 
     private suspend fun singleQuery(embeddings: List<Float>): WineContext {
