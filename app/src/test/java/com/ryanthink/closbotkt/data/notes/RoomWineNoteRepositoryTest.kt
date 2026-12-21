@@ -3,9 +3,7 @@ package com.ryanthink.closbotkt.data.notes
 import app.cash.turbine.test
 import java.io.File
 import java.io.IOException
-import java.time.Clock
-import java.time.Instant
-import java.time.ZoneOffset
+import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -27,7 +25,7 @@ class RoomWineNoteRepositoryTest {
     private val repository by lazy {
         RoomWineNoteRepository(
             dao = FakeWineNoteDao(),
-            clock = Clock.fixed(now, ZoneOffset.UTC),
+            clock = FixedClock(now),
             photoStorage = photoStorage,
         )
     }

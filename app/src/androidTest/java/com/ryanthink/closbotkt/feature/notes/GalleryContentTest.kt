@@ -11,7 +11,7 @@ import com.ryanthink.closbotkt.R
 import com.ryanthink.closbotkt.data.notes.WineNote
 import com.ryanthink.closbotkt.ui.theme.ClosBotTheme
 import java.io.File
-import java.time.Instant
+import kotlin.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -28,7 +28,7 @@ class GalleryContentTest {
         InstrumentationRegistry.getInstrumentation().targetContext.getString(id, *args)
 
     private fun note(id: Long, vararg labels: String) =
-        WineNote(id, "$id.jpg", details = "", labels = labels.toList(), createdAt = Instant.EPOCH)
+        WineNote(id, "$id.jpg", details = "", labels = labels.toList(), createdAt = Instant.fromEpochMilliseconds(0))
 
     private fun setContent(state: GalleryUiState) {
         composeRule.setContent {

@@ -1,6 +1,7 @@
 package com.ryanthink.closbotkt.data.backup
 
 import com.ryanthink.closbotkt.data.notes.FakeWineNoteDao
+import com.ryanthink.closbotkt.data.notes.FixedClock
 import com.ryanthink.closbotkt.data.notes.PhotoStorage
 import com.ryanthink.closbotkt.data.notes.RoomWineNoteRepository
 import com.ryanthink.closbotkt.data.notes.WineNote
@@ -11,13 +12,11 @@ import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
-import java.time.Clock
-import java.time.Instant
-import java.time.ZoneOffset
 import java.util.UUID
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -49,7 +48,7 @@ class ZipBackupServiceTest {
 
     @get:Rule val temporaryFolder = TemporaryFolder()
 
-    private val clock = Clock.fixed(Instant.parse("2026-06-01T00:00:00Z"), ZoneOffset.UTC)
+    private val clock = FixedClock(Instant.parse("2026-06-01T00:00:00Z"))
 
     /** A notes database, a photo folder and a service, like the app has. */
     private inner class Device(name: String) {
