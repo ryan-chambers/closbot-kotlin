@@ -10,10 +10,12 @@ import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import javax.inject.Inject
 import kotlin.time.Instant
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
 /**
@@ -42,9 +44,9 @@ constructor(
     private val notes: WineNoteRepository,
     private val photos: PhotoStorage,
 ) : BackupService {
+    val notesJsonFileName = "notes.json"
 
     override suspend fun export(output: OutputStream): ExportSummary {
-        // 1. Read the notes and turn them into the file's JSON (this part is done).
         val allNotes: List<BackupNote> =
             notes.observeNotes().first().reversed().map {
                 BackupNote(
@@ -59,13 +61,9 @@ constructor(
         var foundPhotos = 0
         var missingPhotos = 0
 
-        // 2. Write the zip. Everything blocking goes on the IO dispatcher.
         withContext(Dispatchers.IO) {
-            // `use` closes the zip, and with it `output`: the spec says the output must end up closed. Closing is also
-            // what writes the zip's table of contents; without it the file is not a valid zip.
             ZipOutputStream(output).use { zip ->
-                // 2a. notes.json FIRST:
-                zip.putNextEntry(ZipEntry("notes.json"))
+                zip.putNextEntry(ZipEntry(notesJsonFileName))
                 zip.write(notesJson.toByteArray())
                 zip.closeEntry()
 
@@ -83,21 +81,32 @@ constructor(
             }
         }
 
-        // 3. Report what was written. IOExceptions (disk full, the user's file went away) are left to propagate.
         return ExportSummary(notes = allNotes.size, photos = foundPhotos, missingPhotos = missingPhotos)
     }
 
     override suspend fun restore(input: InputStream): RestoreSummary {
         withContext(Dispatchers.IO) {
-            // Same rules apply: use the zip stream once, and don't close anything that wraps it early.
             ZipInputStream(input).use { zip ->
-                // 1. The first entry must be notes.json. `zip.nextEntry` null or another name -> InvalidBackupException
-                //    (this also covers "not a zip at all": a non-zip stream gives a null first entry).
+                val firstEntry = zip.nextEntry
+                if (firstEntry.name != notesJsonFileName) {
+                    throw InvalidBackupException("First entry was not notes.json")
+                }
 
-                // 2. Read its text with `zip.readBytes().decodeToString()` (reads to the end of THIS entry only, and
-                //    don't `use` a reader on it). Decode it; a SerializationException / IllegalArgumentException
-                //    -> InvalidBackupException. If `format` is bigger than 1 -> InvalidBackupException mentioning
-                //    "newer". Nothing is changed in the app until the file has passed these checks.
+                val backupJson = zip.readBytes().decodeToString()
+                var allNotes: BackupFile?
+                try {
+                    allNotes = Json.decodeFromString<BackupFile>(backupJson)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: SerializationException) {
+                    throw InvalidBackupException(e.message.orEmpty(), e)
+                } catch (e: IllegalArgumentException) {
+                    throw InvalidBackupException(e.message.orEmpty(), e)
+                }
+
+                if (allNotes.format != 1) {
+                    throw InvalidBackupException("This version of the app can only handle format = 1")
+                }
 
                 // 3. Work out which notes are new: a note whose photoFileName is already in
                 //    `notes.observeNotes().first()` is "alreadyPresent" and is left alone. A photoFileName that is not
@@ -112,10 +121,7 @@ constructor(
 
                 // 5. Insert the new notes with notes.restoreNote(NewWineNote(...), createdAt) (this is done below, in
                 //    its simplest form), counting those whose photo never turned up in the zip as "missingPhotos".
-                val backupJson = zip.reader().readText()
-                val allNotes = Json.decodeFromString<BackupFile>(backupJson)
 
-                // format is unused for now
                 allNotes.notes.forEach { note ->
                     val newNote =
                         NewWineNote(
