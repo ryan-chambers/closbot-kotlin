@@ -40,20 +40,7 @@ class PhotoStorage(private val directory: File) {
      * @throws IOException if [source] can't be read or the photo can't be written
      */
     fun copyInAs(fileName: String, source: InputStream) {
-        // TODO share this logic when importing
-        if (fileName.isBlank()) {
-            throw IllegalArgumentException("Empty file name")
-        }
-        val trimmed = fileName.trim()
-        if (fileName != trimmed) {
-            throw IllegalArgumentException("File name contains extra whitespace")
-        }
-        if (trimmed == "." || fileName == "..") {
-            throw IllegalArgumentException("File name must not be directory")
-        }
-        if (trimmed.contains('\\') || trimmed.contains('/')) {
-            throw IllegalArgumentException("File name must not contain folder")
-        }
+        require(isPlainFileName(fileName)) { "Not a plain file name: '$fileName'" }
         directory.mkdirs()
         val file = fileFor(fileName)
         try {
@@ -72,5 +59,14 @@ class PhotoStorage(private val directory: File) {
     fun delete(photoFileName: String) {
         val file = fileFor(photoFileName)
         Files.deleteIfExists(file.toPath())
+    }
+
+    companion object {
+        /**
+         * Whether [name] is a plain file name, so that using it can never lead outside the photo directory: not blank,
+         * not `.` or `..`, with no `/` or `\`, and no whitespace around it.
+         */
+        fun isPlainFileName(name: String): Boolean =
+            name.isNotBlank() && name == name.trim() && name != "." && name != ".." && '/' !in name && '\\' !in name
     }
 }
