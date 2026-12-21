@@ -24,15 +24,8 @@ class PhotoStorage(private val directory: File) {
      * @throws IOException if [source] can't be read or the photo can't be written
      */
     fun copyIn(source: InputStream): String {
-        directory.mkdirs()
         val fileName = UUID.randomUUID().toString()
-        val file = fileFor(fileName)
-        try {
-            source.use { input -> file.outputStream().use { output -> input.copyTo(output) } }
-        } catch (e: IOException) {
-            file.delete()
-            throw e
-        }
+        copyInAs(fileName, source)
         return fileName
     }
 
@@ -47,7 +40,27 @@ class PhotoStorage(private val directory: File) {
      * @throws IOException if [source] can't be read or the photo can't be written
      */
     fun copyInAs(fileName: String, source: InputStream) {
-        TODO("check the name, then copy like copyIn does")
+        if (fileName.isBlank()) {
+            throw IllegalArgumentException("Empty file name")
+        }
+        val trimmed = fileName.trim()
+        if (fileName != trimmed) {
+            throw IllegalArgumentException("File name contains extra whitespace")
+        }
+        if (trimmed == "." || fileName == "..") {
+            throw IllegalArgumentException("File name must not be directory")
+        }
+        if (trimmed.contains('\\') || trimmed.contains('/')) {
+            throw IllegalArgumentException("File name must not contain folder")
+        }
+        directory.mkdirs()
+        val file = fileFor(fileName)
+        try {
+            source.use { input -> file.outputStream().use { output -> input.copyTo(output) } }
+        } catch (e: IOException) {
+            file.delete()
+            throw e
+        }
     }
 
     /**
