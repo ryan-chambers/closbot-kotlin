@@ -85,6 +85,7 @@ constructor(
     }
 
     override suspend fun restore(input: InputStream): RestoreSummary {
+        var alreadyPresent = 0
         withContext(Dispatchers.IO) {
             ZipInputStream(input).use { zip ->
                 val firstEntry = zip.nextEntry
@@ -93,9 +94,9 @@ constructor(
                 }
 
                 val backupJson = zip.readBytes().decodeToString()
-                var allNotes: BackupFile?
+                var backupNotes: BackupFile?
                 try {
-                    allNotes = Json.decodeFromString<BackupFile>(backupJson)
+                    backupNotes = Json.decodeFromString<BackupFile>(backupJson)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: SerializationException) {
@@ -104,7 +105,7 @@ constructor(
                     throw InvalidBackupException(e.message.orEmpty(), e)
                 }
 
-                if (allNotes.format != 1) {
+                if (backupNotes.format != 1) {
                     throw InvalidBackupException("This version of the app can only handle format = 1")
                 }
 
@@ -122,20 +123,26 @@ constructor(
                 // 5. Insert the new notes with notes.restoreNote(NewWineNote(...), createdAt) (this is done below, in
                 //    its simplest form), counting those whose photo never turned up in the zip as "missingPhotos".
 
-                allNotes.notes.forEach { note ->
-                    val newNote =
-                        NewWineNote(
-                            photoFileName = note.photoFileName,
-                            details = note.details,
-                            labels = note.labels,
-                        )
-                    notes.restoreNote(newNote, note.createdAt)
+                val existingNotes: List<String> = notes.observeNotes().first().map { it.photoFileName }
+
+                backupNotes.notes.forEach { note ->
+                    if (existingNotes.contains(note.photoFileName)) {
+                        alreadyPresent++
+                    } else {
+                        val newNote =
+                            NewWineNote(
+                                photoFileName = note.photoFileName,
+                                details = note.details,
+                                labels = note.labels,
+                            )
+                        notes.restoreNote(newNote, note.createdAt)
+                    }
                 }
             }
         }
 
         // 6. Report the four counts.
-        return RestoreSummary(restored = 0, missingPhotos = 0, rejected = 0, alreadyPresent = 0)
+        return RestoreSummary(restored = 0, missingPhotos = 0, rejected = 0, alreadyPresent = alreadyPresent)
     }
 }
 
