@@ -5,6 +5,7 @@ import com.ryanthink.closbotkt.data.notes.PhotoStorage
 import com.ryanthink.closbotkt.data.notes.WineNoteRepository
 import java.io.InputStream
 import java.io.OutputStream
+import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import javax.inject.Inject
@@ -53,9 +54,8 @@ constructor(
                     createdAt = it.createdAt,
                 )
             }
-        // TODO: the file is `{"format": 1, "notes": [...]}`, not just the list. That needs a @Serializable class with
-        //  both fields (the BackupFile in WineNote.kt is private to that file, so move it next to this service).
-        val notesJson = Json.encodeToString(allNotes)
+        val backup = BackupFile(format = 1, notes = allNotes)
+        val notesJson = Json.encodeToString(backup)
 
         // 2. Write the zip. Everything blocking goes on the IO dispatcher.
         withContext(Dispatchers.IO) {
@@ -63,8 +63,9 @@ constructor(
             // what writes the zip's table of contents; without it the file is not a valid zip.
             ZipOutputStream(output).use { zip ->
                 // 2a. notes.json FIRST:
-                //     zip.putNextEntry(ZipEntry("notes.json")); zip.write(notesJson.toByteArray()); zip.closeEntry()
-                //     (write bytes, not through a Writer that you then close)
+                zip.putNextEntry(ZipEntry("notes.json"))
+                zip.write(notesJson.toByteArray())
+                zip.closeEntry()
 
                 // 2b. Then one entry per note:
                 //     val file = photos.fileFor(note.photoFileName)
@@ -93,7 +94,8 @@ constructor(
                 //    "newer". Nothing is changed in the app until the file has passed these checks.
 
                 // 3. Work out which notes are new: a note whose photoFileName is already in
-                //    `notes.observeNotes().first()` is "alreadyPresent" and is left alone. A photoFileName that is not a
+                //    `notes.observeNotes().first()` is "alreadyPresent" and is left alone. A photoFileName that is not
+                // a
                 //    plain file name (empty, ".", "..", contains '/' or '\') is "rejected": skip it completely.
 
                 // 4. Photos: loop `while (true) { val entry = zip.nextEntry ?: break; ... }`. For an entry named
@@ -122,7 +124,6 @@ constructor(
         return RestoreSummary(restored = 0, missingPhotos = 0, rejected = 0, alreadyPresent = 0)
     }
 }
-
 
 @Serializable
 data class BackupNote(
