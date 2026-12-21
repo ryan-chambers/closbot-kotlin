@@ -21,7 +21,8 @@ constructor(
 
     override suspend fun addNote(note: NewWineNote): Long = dao.insert(note.toEntity(createdAt = clock.instant()))
 
-    override suspend fun restoreNote(note: NewWineNote, createdAt: Instant): Long = TODO("insert with createdAt")
+    override suspend fun restoreNote(note: NewWineNote, createdAt: Instant): Long =
+        dao.insert(note.toEntity(createdAt = createdAt))
 
     override suspend fun updateNote(note: WineNote) = dao.update(note.toEntity())
 
