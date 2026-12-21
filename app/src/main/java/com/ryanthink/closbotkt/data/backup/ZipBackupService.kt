@@ -106,7 +106,9 @@ constructor(
                 }
 
                 if (backupNotes.format != 1) {
-                    throw InvalidBackupException("This version of the app can only handle format = 1")
+                    throw InvalidBackupException(
+                        "This version of the app can only handle format = 1, please update to a newer version"
+                    )
                 }
 
                 // 3. Work out which notes are new: a note whose photoFileName is already in
