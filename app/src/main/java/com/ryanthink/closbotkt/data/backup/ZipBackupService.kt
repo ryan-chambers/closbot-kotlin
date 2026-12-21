@@ -17,6 +17,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import timber.log.Timber
 
 /**
  * [BackupService] that writes and reads the zip described on [BackupService].
@@ -86,6 +87,7 @@ constructor(
 
     override suspend fun restore(input: InputStream): RestoreSummary {
         var alreadyPresent = 0
+        var rejected = 0
         withContext(Dispatchers.IO) {
             ZipInputStream(input).use { zip ->
                 val firstEntry = zip.nextEntry
@@ -111,11 +113,16 @@ constructor(
                     )
                 }
 
-                // 3. Work out which notes are new: a note whose photoFileName is already in
-                //    `notes.observeNotes().first()` is "alreadyPresent" and is left alone. A photoFileName that is not
-                // a
-                //    plain file name (empty, ".", "..", contains '/' or '\') is "rejected": skip it completely.
+                while (true) {
+                    val entry = zip.nextEntry ?: break;
+                    val name = entry.name
+                    if (name.startsWith("photos/")) {
 
+                    } else {
+                        Timber.i("Rejecting zip entry with name $name")
+                        rejected++
+                    }
+                }
                 // 4. Photos: loop `while (true) { val entry = zip.nextEntry ?: break; ... }`. For an entry named
                 //    "photos/<name>" that belongs to a NEW, accepted note, call photos.copyInAs(name, zip).
                 //    Careful: copyInAs closes the stream it is given, which would close the whole zip. Pass it a
@@ -144,7 +151,7 @@ constructor(
         }
 
         // 6. Report the four counts.
-        return RestoreSummary(restored = 0, missingPhotos = 0, rejected = 0, alreadyPresent = alreadyPresent)
+        return RestoreSummary(restored = 0, missingPhotos = 0, rejected = rejected, alreadyPresent = alreadyPresent)
     }
 }
 

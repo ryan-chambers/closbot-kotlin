@@ -40,6 +40,7 @@ class PhotoStorage(private val directory: File) {
      * @throws IOException if [source] can't be read or the photo can't be written
      */
     fun copyInAs(fileName: String, source: InputStream) {
+        // TODO share this logic when importing
         if (fileName.isBlank()) {
             throw IllegalArgumentException("Empty file name")
         }
