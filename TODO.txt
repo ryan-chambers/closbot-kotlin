@@ -1,5 +1,6 @@
 TODO
 - more experimenting with suspend vs. flow. How similar are they to Promise vs. Observable?
+- how to persist/back-up notes and photos of app
 
 DONE
 - move code out of ~/Documents
