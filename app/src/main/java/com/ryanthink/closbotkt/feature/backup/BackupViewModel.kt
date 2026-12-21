@@ -1,0 +1,58 @@
+package com.ryanthink.closbotkt.feature.backup
+
+import androidx.lifecycle.ViewModel
+import com.ryanthink.closbotkt.data.backup.BackupFiles
+import com.ryanthink.closbotkt.data.backup.BackupService
+import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.ZoneId
+import javax.inject.Inject
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlinx.coroutines.flow.StateFlow
+
+/**
+ * Runs a backup or a restore once the user has chosen a file for it.
+ *
+ * The file picker itself is the screen's job (it is an Activity result); this class gets the chosen location as text
+ * and turns it into streams with [files], then hands them to [service].
+ *
+ * Hints:
+ * - Work in `viewModelScope.launch`, like `AddNoteViewModel.onSave`; the service does its own IO dispatching.
+ * - `files.openForWriting(destination).use { service.export(it) }`: the service closes the stream too, but if it fails
+ *   early it may not, and closing twice is harmless.
+ * - Catch `IOException` and `InvalidBackupException` and nothing else; a `CancellationException` must stay alive.
+ * - Log the reason an [InvalidBackupException] was thrown with Timber; the screen only needs to say it isn't a backup.
+ */
+@HiltViewModel
+class BackupViewModel
+@Inject
+constructor(
+    private val service: BackupService,
+    private val files: BackupFiles,
+    private val clock: Clock,
+) : ViewModel() {
+
+    val uiState: StateFlow<BackupUiState>
+        get() = TODO("a MutableStateFlow of BackupUiState, exposed with asStateFlow()")
+
+    /** The name to offer in the "save as" picker, such as `closbot-backup-2026-12-21.zip`, using today's date. */
+    fun suggestedFileName(): String = TODO("backupFileName(clock.now(), ZoneId.systemDefault())")
+
+    /**
+     * The user picked where to save the backup. [destination] is null when they backed out of the picker, which does
+     * nothing. Ignored while another backup or restore is under way.
+     */
+    fun onBackupDestinationChosen(destination: String?): Unit = TODO("export to the destination")
+
+    /**
+     * The user picked a backup to restore. [source] is null when they backed out of the picker, which does nothing.
+     * Ignored while another backup or restore is under way.
+     */
+    fun onRestoreSourceChosen(source: String?): Unit = TODO("restore from the source")
+
+    /** The screen has shown [BackupUiState.result]. */
+    fun onResultShown(): Unit = TODO("clear the result")
+}
+
+/** `closbot-backup-2026-12-21.zip`: the date is the one [now] falls on in [zone], so it matches the user's calendar. */
+fun backupFileName(now: Instant, zone: ZoneId): String = TODO("format the local date")
