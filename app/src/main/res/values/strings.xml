@@ -19,6 +19,7 @@
     <string name="add_note_save">Save note</string>
     <string name="add_note_error">Couldn\'t save the note. Please try again.</string>
 
+    <string name="gallery_title">Gallery</string>
     <string name="gallery_search_hint">Search by label</string>
     <string name="gallery_clear_tag">Clear filter %1$s</string>
     <string name="gallery_empty">No notes yet. Add one from the Add note tab.</string>
