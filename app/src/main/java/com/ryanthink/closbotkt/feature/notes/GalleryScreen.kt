@@ -1,5 +1,7 @@
 package com.ryanthink.closbotkt.feature.notes
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,13 +58,14 @@ fun GalleryScreen(
 
     // BACKUP, step 3: the file pickers. Register both here, at the top level of the composable, never inside an
     // onClick (compare AddNoteScreen's photo picker).
-    //
-    //     val saveBackup = rememberLauncherForActivityResult(
-    //         ActivityResultContracts.CreateDocument("application/zip")
-    //     ) { uri -> /* uri?.toString() goes to the ViewModel; null means the user backed out */ }
-    //
-    //     val openBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> ... }
-    //
+
+    val saveBackup =
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+            /* uri?.toString() goes to the ViewModel; null means the user backed out */
+        }
+
+    val openBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> }
+
     // To open them: saveBackup.launch(suggestedFileName) and openBackup.launch(arrayOf(...)). Some file providers
     // label a zip "application/octet-stream" or "application/x-zip-compressed", so list those next to
     // "application/zip", or the user's backup may be greyed out in the picker.
