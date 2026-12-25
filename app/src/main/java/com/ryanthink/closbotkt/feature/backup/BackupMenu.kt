@@ -1,5 +1,6 @@
 package com.ryanthink.closbotkt.feature.backup
 
+import androidx.annotation.PluralsRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
@@ -20,10 +21,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.ryanthink.closbotkt.R
 import com.ryanthink.closbotkt.data.backup.ExportSummary
+import com.ryanthink.closbotkt.data.backup.RestoreSummary
 import com.ryanthink.closbotkt.ui.theme.ClosBotTheme
 
 /*
@@ -84,25 +87,69 @@ private fun BackupMenuPreview() {
 /** What the user is told about a backup or restore: that it is running, and then how it ended. */
 @Composable
 fun BackupStatus(state: BackupUiState, onResultShown: () -> Unit) {
+    // A local val, so that Kotlin can smart cast it from BackupResult? to BackupResult.
+    val result = state.result
     if (state.isWorking) {
         LinearProgressIndicator(Modifier.fillMaxWidth())
-    } else if (state.result != null) {
+    } else if (result != null) {
         AlertDialog(
             onDismissRequest = onResultShown,
-            title = { Text(stringResource(R.string.gallery_import_export_finished)) },
-            text = { Text(stringResource(R.string.edit_note_delete_title)) },
+            title = { Text(resultTitle(result)) },
+            text = { Text(resultMessage(result)) },
             confirmButton = {
-                TextButton(onClick = onResultShown) {
-                    Text(stringResource(R.string.gallery_close))
-                }
+                TextButton(onClick = onResultShown) { Text(stringResource(R.string.gallery_close)) }
             },
         )
     }
-
-    // 3. The message comes from a `when (result)` over BackupResult. With no `else` branch the compiler tells you if
-    //    a new kind of result has no message. For the counts, `pluralStringResource` handles "1 note" / "2 notes";
-    //    mention missing photos and rejected notes only when they are above zero.
 }
+
+@Composable
+private fun resultTitle(result: BackupResult): String =
+    stringResource(
+        when (result) {
+            is BackupResult.BackedUp,
+            BackupResult.BackupFailed -> R.string.gallery_export
+            is BackupResult.Restored,
+            BackupResult.NotABackup,
+            BackupResult.RestoreFailed -> R.string.gallery_import
+        }
+    )
+
+/** One sentence for what happened, then one for each thing the user should know about, if any. */
+@Composable
+private fun resultMessage(result: BackupResult): String =
+    when (result) {
+        is BackupResult.BackedUp -> {
+            val summary = result.summary
+            listOfNotNull(
+                    countMessage(R.plurals.backup_exported, summary.notes),
+                    countMessage(R.plurals.backup_without_photo, summary.missingPhotos).takeIf {
+                        summary.missingPhotos > 0
+                    },
+                )
+                .joinToString(" ")
+        }
+        is BackupResult.Restored -> {
+            val summary = result.summary
+            listOfNotNull(
+                    countMessage(R.plurals.backup_imported, summary.restored),
+                    countMessage(R.plurals.backup_already_present, summary.alreadyPresent).takeIf {
+                        summary.alreadyPresent > 0
+                    },
+                    countMessage(R.plurals.backup_without_photo, summary.missingPhotos).takeIf {
+                        summary.missingPhotos > 0
+                    },
+                    countMessage(R.plurals.backup_rejected, summary.rejected).takeIf { summary.rejected > 0 },
+                )
+                .joinToString(" ")
+        }
+        BackupResult.BackupFailed -> stringResource(R.string.backup_export_failed)
+        BackupResult.NotABackup -> stringResource(R.string.backup_not_a_backup)
+        BackupResult.RestoreFailed -> stringResource(R.string.backup_import_failed)
+    }
+
+/** A plural string whose only argument is the count that picks it. */
+@Composable private fun countMessage(@PluralsRes id: Int, count: Int): String = pluralStringResource(id, count, count)
 
 @Preview(showBackground = true)
 @Composable
@@ -124,6 +171,23 @@ private fun BackupStatusResult() {
                 BackupUiState(
                     isWorking = false,
                     result = BackupResult.BackedUp(summary = ExportSummary(notes = 3, photos = 3, missingPhotos = 0)),
+                ),
+            onResultShown = {},
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun BackupStatusRestoredWithProblems() {
+    ClosBotTheme {
+        BackupStatus(
+            state =
+                BackupUiState(
+                    result =
+                        BackupResult.Restored(
+                            RestoreSummary(restored = 1, alreadyPresent = 4, missingPhotos = 1, rejected = 2)
+                        )
                 ),
             onResultShown = {},
         )
