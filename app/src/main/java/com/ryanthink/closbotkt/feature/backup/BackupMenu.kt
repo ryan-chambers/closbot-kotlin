@@ -40,8 +40,7 @@ fun BackupMenu(enabled: Boolean, onBackUp: () -> Unit, onRestore: () -> Unit) {
     IconButton(onClick = { expanded = true }) {
         Icon(
             Icons.Default.MoreVert,
-            // TODO
-            contentDescription = stringResource(R.string.chat_analyze_bottle),
+            contentDescription = stringResource(R.string.gallery_import_export),
         )
     }
     DropdownMenu(
