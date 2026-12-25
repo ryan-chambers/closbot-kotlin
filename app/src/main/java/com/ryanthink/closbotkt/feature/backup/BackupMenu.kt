@@ -55,6 +55,7 @@ fun BackupMenu(enabled: Boolean, onBackUp: () -> Unit, onRestore: () -> Unit) {
             onDismissRequest = { expanded = false },
         ) {
             DropdownMenuItem(
+                enabled = enabled,
                 onClick = {
                     expanded = false
                     onRestore()
@@ -62,6 +63,7 @@ fun BackupMenu(enabled: Boolean, onBackUp: () -> Unit, onRestore: () -> Unit) {
                 text = { Text(stringResource(R.string.gallery_import)) },
             )
             DropdownMenuItem(
+                enabled = enabled,
                 onClick = {
                     expanded = false
                     onBackUp()
