@@ -29,6 +29,8 @@
     <string name="gallery_import_export">Export or Import</string>
     <string name="gallery_import">Import</string>
     <string name="gallery_export">Export</string>
+    <string name="gallery_import_export_finished">Export</string>
+    <string name="gallery_close">Close</string>
 
     <string name="chat_greeting">Hello! Ask me anything about wine.</string>
     <string name="chat_input_hint">Ask about a wine</string>

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -11,6 +12,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.ryanthink.closbotkt.R
+import com.ryanthink.closbotkt.data.backup.ExportSummary
 import com.ryanthink.closbotkt.ui.theme.ClosBotTheme
 
 /*
@@ -81,18 +84,25 @@ private fun BackupMenuPreview() {
 /** What the user is told about a backup or restore: that it is running, and then how it ended. */
 @Composable
 fun BackupStatus(state: BackupUiState, onResultShown: () -> Unit) {
-    LinearProgressIndicator(Modifier.fillMaxWidth())
-    // 1. While state.isWorking: a LinearProgressIndicator(Modifier.fillMaxWidth()).
-    //
-    // 2. When state.result is not null: an AlertDialog with an "OK" button, whose onClick and onDismissRequest both
-    //    call onResultShown. A dialog rather than a snackbar, because "your backup failed" must not slip by.
-    //
+    if (state.isWorking) {
+        LinearProgressIndicator(Modifier.fillMaxWidth())
+    } else if (state.result != null) {
+        AlertDialog(
+            onDismissRequest = onResultShown,
+            title = { Text(stringResource(R.string.gallery_import_export_finished)) },
+            text = { Text(stringResource(R.string.edit_note_delete_title)) },
+            confirmButton = {
+                TextButton(onClick = onResultShown) {
+                    Text(stringResource(R.string.gallery_close))
+                }
+            },
+        )
+    }
+
     // 3. The message comes from a `when (result)` over BackupResult. With no `else` branch the compiler tells you if
     //    a new kind of result has no message. For the counts, `pluralStringResource` handles "1 note" / "2 notes";
     //    mention missing photos and rejected notes only when they are above zero.
 }
-
-// Add a @Preview or two: the menu, and BackupStatus(BackupUiState(result = BackupResult.BackupFailed), {}).
 
 @Preview(showBackground = true)
 @Composable
@@ -100,6 +110,21 @@ private fun BackupStatusIsWorking() {
     ClosBotTheme {
         BackupStatus(
             state = BackupUiState(isWorking = true),
+            onResultShown = {},
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun BackupStatusResult() {
+    ClosBotTheme {
+        BackupStatus(
+            state =
+                BackupUiState(
+                    isWorking = false,
+                    result = BackupResult.BackedUp(summary = ExportSummary(notes = 3, photos = 3, missingPhotos = 0)),
+                ),
             onResultShown = {},
         )
     }
