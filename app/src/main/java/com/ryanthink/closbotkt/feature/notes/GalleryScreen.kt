@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,12 +18,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -50,6 +53,23 @@ fun GalleryScreen(
     viewModel: GalleryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+
+    // BACKUP, step 3: the file pickers. Register both here, at the top level of the composable, never inside an
+    // onClick (compare AddNoteScreen's photo picker).
+    //
+    //     val saveBackup = rememberLauncherForActivityResult(
+    //         ActivityResultContracts.CreateDocument("application/zip")
+    //     ) { uri -> /* uri?.toString() goes to the ViewModel; null means the user backed out */ }
+    //
+    //     val openBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> ... }
+    //
+    // To open them: saveBackup.launch(suggestedFileName) and openBackup.launch(arrayOf(...)). Some file providers
+    // label a zip "application/octet-stream" or "application/x-zip-compressed", so list those next to
+    // "application/zip", or the user's backup may be greyed out in the picker.
+    //
+    // BACKUP, step 4 (last, once BackupViewModel works): add `backupViewModel: BackupViewModel = hiltViewModel()` to
+    // this function, collect its uiState, and pass BackupMenu and BackupStatus into GalleryContent.
+
     GalleryContent(
         state = state,
         photoFile = viewModel::photoFile,
@@ -61,6 +81,7 @@ fun GalleryScreen(
 }
 
 /** Stateless gallery UI: renders [state] and reports the user's intent through the callbacks. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GalleryContent(
     state: GalleryUiState,
@@ -69,8 +90,13 @@ fun GalleryContent(
     onTagSelected: (String) -> Unit,
     onNoteClick: (noteId: Long) -> Unit,
     modifier: Modifier = Modifier,
+    topBarActions: @Composable RowScope.() -> Unit = {},
+    belowTopBar: @Composable () -> Unit = {},
 ) {
     Column(modifier = modifier.fillMaxSize()) {
+        TopAppBar(title = { Text(stringResource(R.string.gallery_title)) }, actions = topBarActions)
+        belowTopBar()
+
         OutlinedTextField(
             value = state.searchTerm,
             onValueChange = onSearchTermChange,
