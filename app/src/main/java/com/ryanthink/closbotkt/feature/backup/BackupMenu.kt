@@ -1,5 +1,6 @@
 package com.ryanthink.closbotkt.feature.backup
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
@@ -18,7 +19,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.ryanthink.closbotkt.R
 import com.ryanthink.closbotkt.ui.theme.ClosBotTheme
-import timber.log.Timber
 
 /*
  * The backup parts of the screen. Both are stateless (values and callbacks in, no ViewModel), so they can be previewed
@@ -32,31 +32,35 @@ import timber.log.Timber
  */
 @Composable
 fun BackupMenu(enabled: Boolean, onBackUp: () -> Unit, onRestore: () -> Unit) {
-    // 1. Whether the menu is open is the menu's own business, so keep it here:
     var expanded by rememberSaveable { mutableStateOf(false) }
-    // 2. An IconButton (onClick opens the menu) holding Icon(Icons.Default.MoreVert, contentDescription = ...).
-    //    The description is what a screen reader says and what a test finds the button by: add a string such as
-    //    "More options".
-    IconButton(onClick = { expanded = true }) {
-        Icon(
-            Icons.Default.MoreVert,
-            contentDescription = stringResource(R.string.gallery_import_export),
-        )
+
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            Icon(
+                Icons.Default.MoreVert,
+                contentDescription = stringResource(R.string.gallery_import_export),
+            )
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+        ) {
+            DropdownMenuItem(
+                onClick = {
+                    expanded = false
+                    onRestore()
+                },
+                text = { Text(stringResource(R.string.gallery_import)) },
+            )
+            DropdownMenuItem(
+                onClick = {
+                    expanded = false
+                    onBackUp()
+                },
+                text = { Text(stringResource(R.string.gallery_export)) },
+            )
+        }
     }
-    DropdownMenu(
-        expanded = expanded,
-        onDismissRequest = { expanded = false },
-    ) {
-        DropdownMenuItem(
-            onClick = { Timber.i("TODO dropdown 1 clicked") },
-            text = { Text("TODO") },
-        )
-    }
-    // 3. A DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) with two DropdownMenuItems,
-    //    "Back up notes" and "Restore notes" (strings again). Each onClick closes the menu first, then calls its
-    //    callback. Pass `enabled` to the items.
-    //
-    // The button and the menu go in one Box, which is what the menu positions itself against.
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
