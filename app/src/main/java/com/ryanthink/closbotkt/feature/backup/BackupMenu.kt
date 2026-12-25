@@ -1,6 +1,20 @@
 package com.ryanthink.closbotkt.feature.backup
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import com.ryanthink.closbotkt.R
+import timber.log.Timber
 
 /*
  * The backup parts of the screen. Both are stateless (values and callbacks in, no ViewModel), so they can be previewed
@@ -15,12 +29,27 @@ import androidx.compose.runtime.Composable
 @Composable
 fun BackupMenu(enabled: Boolean, onBackUp: () -> Unit, onRestore: () -> Unit) {
     // 1. Whether the menu is open is the menu's own business, so keep it here:
-    //        var expanded by rememberSaveable { mutableStateOf(false) }
-    //
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    // TODO
     // 2. An IconButton (onClick opens the menu) holding Icon(Icons.Default.MoreVert, contentDescription = ...).
     //    The description is what a screen reader says and what a test finds the button by: add a string such as
     //    "More options".
-    //
+    IconButton(onClick = { Timber.i("Clicked button") }) {
+        Icon(
+            Icons.Default.MoreVert,
+            // TODO
+            contentDescription = stringResource(R.string.chat_analyze_bottle),
+        )
+    }
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = { expanded = false },
+    ) {
+        DropdownMenuItem(
+            onClick = { Timber.i("TODO dropdown 1 clicked") },
+            text = { Text("TODO") },
+        )
+    }
     // 3. A DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) with two DropdownMenuItems,
     //    "Back up notes" and "Restore notes" (strings again). Each onClick closes the menu first, then calls its
     //    callback. Pass `enabled` to the items.
