@@ -1,6 +1,7 @@
 package com.ryanthink.closbotkt.feature.backup
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
@@ -8,6 +9,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -15,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.ryanthink.closbotkt.R
@@ -78,6 +81,7 @@ private fun BackupMenuPreview() {
 /** What the user is told about a backup or restore: that it is running, and then how it ended. */
 @Composable
 fun BackupStatus(state: BackupUiState, onResultShown: () -> Unit) {
+    LinearProgressIndicator(Modifier.fillMaxWidth())
     // 1. While state.isWorking: a LinearProgressIndicator(Modifier.fillMaxWidth()).
     //
     // 2. When state.result is not null: an AlertDialog with an "OK" button, whose onClick and onDismissRequest both
@@ -89,3 +93,14 @@ fun BackupStatus(state: BackupUiState, onResultShown: () -> Unit) {
 }
 
 // Add a @Preview or two: the menu, and BackupStatus(BackupUiState(result = BackupResult.BackupFailed), {}).
+
+@Preview(showBackground = true)
+@Composable
+private fun BackupStatusIsWorking() {
+    ClosBotTheme {
+        BackupStatus(
+            state = BackupUiState(isWorking = true),
+            onResultShown = {},
+        )
+    }
+}
