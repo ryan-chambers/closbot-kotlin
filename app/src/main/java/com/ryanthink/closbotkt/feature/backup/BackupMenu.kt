@@ -18,6 +18,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -164,34 +165,26 @@ private fun BackupStatusIsWorking() {
     }
 }
 
+/**
+ * The result dialog, holding its own state so that it can be closed when a preview is run on a phone. In the app,
+ * BackupViewModel holds this state.
+ */
+@Composable
+private fun ClosableBackupStatus(result: BackupResult) {
+    var state by remember { mutableStateOf(BackupUiState(result = result)) }
+    ClosBotTheme { BackupStatus(state = state, onResultShown = { state = state.copy(result = null) }) }
+}
+
 @Preview(showBackground = true)
 @Composable
 private fun BackupStatusResult() {
-    ClosBotTheme {
-        BackupStatus(
-            state =
-                BackupUiState(
-                    isWorking = false,
-                    result = BackupResult.BackedUp(summary = ExportSummary(notes = 3, photos = 3, missingPhotos = 0)),
-                ),
-            onResultShown = {},
-        )
-    }
+    ClosableBackupStatus(BackupResult.BackedUp(ExportSummary(notes = 3, photos = 3, missingPhotos = 0)))
 }
 
 @Preview(showBackground = true)
 @Composable
 private fun BackupStatusRestoredWithProblems() {
-    ClosBotTheme {
-        BackupStatus(
-            state =
-                BackupUiState(
-                    result =
-                        BackupResult.Restored(
-                            RestoreSummary(restored = 1, alreadyPresent = 4, missingPhotos = 1, rejected = 2)
-                        )
-                ),
-            onResultShown = {},
-        )
-    }
+    ClosableBackupStatus(
+        BackupResult.Restored(RestoreSummary(restored = 1, alreadyPresent = 4, missingPhotos = 1, rejected = 2))
+    )
 }
