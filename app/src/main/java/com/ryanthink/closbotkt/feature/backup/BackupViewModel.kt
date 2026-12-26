@@ -39,7 +39,7 @@ constructor(
     val uiState: StateFlow<BackupUiState> = _uiState.asStateFlow()
 
     /** The name to offer in the "save as" picker, such as `closbot-backup-2026-12-21.zip`, using today's date. */
-    fun suggestedFileName(): String = TODO("backupFileName(clock.now(), ZoneId.systemDefault())")
+    fun suggestedFileName(): String = backupFileName(clock.now(), ZoneId.systemDefault())
 
     /**
      * The user picked where to save the backup. [destination] is null when they backed out of the picker, which does
