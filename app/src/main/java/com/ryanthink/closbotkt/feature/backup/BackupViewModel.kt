@@ -67,9 +67,6 @@ constructor(
             } catch (e: IOException) {
                 Timber.w(e, "There was an exception exporting the backup")
                 _uiState.update { it.copy(isWorking = false, result = BackupResult.BackupFailed) }
-            } catch (e: InvalidBackupException) {
-                Timber.w(e, "The backup was invalid")
-                _uiState.update { it.copy(isWorking = false, result = BackupResult.BackupFailed) }
             }
         }
     }
@@ -78,7 +75,28 @@ constructor(
      * The user picked a backup to restore. [source] is null when they backed out of the picker, which does nothing.
      * Ignored while another backup or restore is under way.
      */
-    fun onRestoreSourceChosen(source: String?): Unit = TODO("restore from the source")
+    fun onRestoreSourceChosen(source: String?) {
+        if (source == null) {
+            return
+        }
+
+        _uiState.update { it.copy(isWorking = true, result = null) }
+
+        viewModelScope.launch {
+            try {
+                files.openForReading(source).use { inputStream ->
+                    val summary = service.restore(inputStream)
+                    _uiState.update { it.copy(isWorking = false, result = BackupResult.Restored(summary = summary)) }
+                }
+            } catch (e: IOException) {
+                Timber.w(e, "There was an exception restoring the backup")
+                _uiState.update { it.copy(isWorking = false, result = BackupResult.RestoreFailed) }
+            } catch (e: InvalidBackupException) {
+                Timber.w(e, "The backup was invalid")
+                _uiState.update { it.copy(isWorking = false, result = BackupResult.RestoreFailed) }
+            }
+        }
+    }
 
     /** The screen has shown [BackupUiState.result]. */
     fun onResultShown() {
