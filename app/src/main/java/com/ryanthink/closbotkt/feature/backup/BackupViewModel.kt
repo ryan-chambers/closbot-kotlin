@@ -99,7 +99,6 @@ constructor(
 
 /** `closbot-backup-2026-12-21.zip`: the date is the one [now] falls on in [zone], so it matches the user's calendar. */
 fun backupFileName(now: Instant, zone: ZoneId): String {
-    // TODO exporting more than once overwrites the back-up, is this a problem?
     val date = now.toJavaInstant().atZone(zone).toLocalDate()
 
     return "closbot-backup-$date.zip"
