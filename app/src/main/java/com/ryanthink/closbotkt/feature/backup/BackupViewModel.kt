@@ -52,7 +52,7 @@ constructor(
      * nothing. Ignored while another backup or restore is under way.
      */
     fun onBackupDestinationChosen(destination: String?) {
-        if (destination == null) {
+        if (destination == null || uiState.value.isWorking) {
             return
         }
 
@@ -76,7 +76,7 @@ constructor(
      * Ignored while another backup or restore is under way.
      */
     fun onRestoreSourceChosen(source: String?) {
-        if (source == null) {
+        if (source == null || uiState.value.isWorking) {
             return
         }
 
@@ -92,15 +92,15 @@ constructor(
                 Timber.w(e, "There was an exception restoring the backup")
                 _uiState.update { it.copy(isWorking = false, result = BackupResult.RestoreFailed) }
             } catch (e: InvalidBackupException) {
-                Timber.w(e, "The backup was invalid")
-                _uiState.update { it.copy(isWorking = false, result = BackupResult.RestoreFailed) }
+                Timber.w(e, "The backup was invalid file")
+                _uiState.update { it.copy(isWorking = false, result = BackupResult.NotABackup) }
             }
         }
     }
 
     /** The screen has shown [BackupUiState.result]. */
     fun onResultShown() {
-        _uiState.update { it.copy(isWorking = false) }
+        _uiState.update { it.copy(isWorking = false, result = null) }
     }
 }
 
