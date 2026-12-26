@@ -81,7 +81,9 @@ constructor(
     fun onRestoreSourceChosen(source: String?): Unit = TODO("restore from the source")
 
     /** The screen has shown [BackupUiState.result]. */
-    fun onResultShown(): Unit = TODO("clear the result")
+    fun onResultShown() {
+        _uiState.update { it.copy(isWorking = false) }
+    }
 }
 
 /** `closbot-backup-2026-12-21.zip`: the date is the one [now] falls on in [zone], so it matches the user's calendar. */
