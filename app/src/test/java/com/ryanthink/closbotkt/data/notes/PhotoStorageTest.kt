@@ -113,4 +113,65 @@ class PhotoStorageTest {
 
         assertThrows(IOException::class.java) { storage.delete("stuck") }
     }
+
+    // --- Putting a photo back under a name it already has (restoring a backup) ---
+
+    @Test
+    fun `copyInAs writes the bytes under the given name, creating the directory`() {
+        storage.copyInAs("restored-photo", byteArrayOf(4, 5, 6).inputStream())
+
+        assertEquals(listOf<Byte>(4, 5, 6), storage.fileFor("restored-photo").readBytes().toList())
+    }
+
+    @Test
+    fun `copyInAs replaces a photo that has the same name`() {
+        storage.copyInAs("a", byteArrayOf(1).inputStream())
+
+        storage.copyInAs("a", byteArrayOf(2, 2).inputStream())
+
+        assertEquals(listOf<Byte>(2, 2), storage.fileFor("a").readBytes().toList())
+    }
+
+    @Test
+    fun `copyInAs closes the source`() {
+        var closed = false
+        val source =
+            object : java.io.ByteArrayInputStream(byteArrayOf(1)) {
+                override fun close() {
+                    closed = true
+                    super.close()
+                }
+            }
+
+        storage.copyInAs("a", source)
+
+        assertTrue(closed)
+    }
+
+    @Test
+    fun `copyInAs refuses a name that is not a plain file name, and writes nothing`() {
+        listOf("", ".", "..", "../evil", "a/b", "/abs", "a\\b", "..\\evil").forEach { name ->
+            assertThrows("\"$name\" should be refused", IllegalArgumentException::class.java) {
+                storage.copyInAs(name, byteArrayOf(1).inputStream())
+            }
+        }
+
+        assertEquals(
+            "Nothing may be written anywhere",
+            emptyList<String>(),
+            temporaryFolder.root.walkTopDown().filter { it.isFile }.map { it.name }.toList(),
+        )
+    }
+
+    @Test
+    fun `a copyInAs that fails leaves no partial file and passes the error on`() {
+        val failing =
+            object : InputStream() {
+                override fun read(): Int = throw IOException("disk on fire")
+            }
+
+        assertThrows(IOException::class.java) { storage.copyInAs("a", failing) }
+
+        assertFalse(storage.fileFor("a").exists())
+    }
 }

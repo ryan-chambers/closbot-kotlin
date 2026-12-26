@@ -19,12 +19,41 @@
     <string name="add_note_save">Save note</string>
     <string name="add_note_error">Couldn\'t save the note. Please try again.</string>
 
+    <string name="gallery_title">Gallery</string>
     <string name="gallery_search_hint">Search by label</string>
     <string name="gallery_clear_tag">Clear filter %1$s</string>
     <string name="gallery_empty">No notes yet. Add one from the Add note tab.</string>
     <string name="gallery_no_matches">No notes match.</string>
     <string name="gallery_photo_labelled">Wine note: %1$s</string>
     <string name="gallery_photo_unlabelled">Wine note</string>
+    <string name="gallery_import_export">Export or Import</string>
+    <string name="gallery_import">Import</string>
+    <string name="gallery_export">Export</string>
+    <string name="gallery_close">Close</string>
+
+    <plurals name="backup_exported">
+        <item quantity="one">Exported %d note.</item>
+        <item quantity="other">Exported %d notes.</item>
+    </plurals>
+    <plurals name="backup_imported">
+        <item quantity="one">Imported %d note.</item>
+        <item quantity="other">Imported %d notes.</item>
+    </plurals>
+    <plurals name="backup_already_present">
+        <item quantity="one">%d note was already here and was left as it is.</item>
+        <item quantity="other">%d notes were already here and were left as they are.</item>
+    </plurals>
+    <plurals name="backup_without_photo">
+        <item quantity="one">%d note has no photo.</item>
+        <item quantity="other">%d notes have no photo.</item>
+    </plurals>
+    <plurals name="backup_rejected">
+        <item quantity="one">%d note was skipped because its photo name is not safe.</item>
+        <item quantity="other">%d notes were skipped because their photo names are not safe.</item>
+    </plurals>
+    <string name="backup_export_failed">Couldn\'t export your notes, so don\'t rely on that file. Please try again.</string>
+    <string name="backup_not_a_backup">That isn\'t a backup this version of ClosBot can read. If a newer version made it, update the app first.</string>
+    <string name="backup_import_failed">Couldn\'t read the whole backup. Import it again to finish.</string>
 
     <string name="chat_greeting">Hello! Ask me anything about wine.</string>
     <string name="chat_input_hint">Ask about a wine</string>

@@ -24,8 +24,24 @@ class PhotoStorage(private val directory: File) {
      * @throws IOException if [source] can't be read or the photo can't be written
      */
     fun copyIn(source: InputStream): String {
-        directory.mkdirs()
         val fileName = UUID.randomUUID().toString()
+        copyInAs(fileName, source)
+        return fileName
+    }
+
+    /**
+     * Copies [source] into the photo directory under [fileName], closes it, and replaces any photo already stored under
+     * that name. Used to put a photo back under the name its note already has, when restoring a backup.
+     *
+     * A failed copy leaves no partial file behind.
+     *
+     * @throws IllegalArgumentException if [fileName] is not a plain file name: it must not be empty, `.` or `..`, or
+     *   contain a `/` or a `\`, so a name can never lead outside the photo directory. Nothing is written or closed.
+     * @throws IOException if [source] can't be read or the photo can't be written
+     */
+    fun copyInAs(fileName: String, source: InputStream) {
+        require(isPlainFileName(fileName)) { "Not a plain file name: '$fileName'" }
+        directory.mkdirs()
         val file = fileFor(fileName)
         try {
             source.use { input -> file.outputStream().use { output -> input.copyTo(output) } }
@@ -33,7 +49,6 @@ class PhotoStorage(private val directory: File) {
             file.delete()
             throw e
         }
-        return fileName
     }
 
     /**
@@ -44,5 +59,14 @@ class PhotoStorage(private val directory: File) {
     fun delete(photoFileName: String) {
         val file = fileFor(photoFileName)
         Files.deleteIfExists(file.toPath())
+    }
+
+    companion object {
+        /**
+         * Whether [name] is a plain file name, so that using it can never lead outside the photo directory: not blank,
+         * not `.` or `..`, with no `/` or `\`, and no whitespace around it.
+         */
+        fun isPlainFileName(name: String): Boolean =
+            name.isNotBlank() && name == name.trim() && name != "." && name != ".." && '/' !in name && '\\' !in name
     }
 }

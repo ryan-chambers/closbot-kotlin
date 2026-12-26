@@ -1,6 +1,6 @@
 package com.ryanthink.closbotkt.data.notes
 
-import java.time.Instant
+import kotlin.time.Instant
 
 /**
  * A saved wine note as the rest of the app sees it.
