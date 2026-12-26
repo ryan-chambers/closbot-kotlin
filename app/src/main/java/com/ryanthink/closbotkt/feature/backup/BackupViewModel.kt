@@ -8,7 +8,10 @@ import java.time.ZoneId
 import javax.inject.Inject
 import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlin.time.toJavaInstant
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Runs a backup or a restore once the user has chosen a file for it.
@@ -32,8 +35,8 @@ constructor(
     private val clock: Clock,
 ) : ViewModel() {
 
-    val uiState: StateFlow<BackupUiState>
-        get() = TODO("a MutableStateFlow of BackupUiState, exposed with asStateFlow()")
+    private val _uiState = MutableStateFlow(BackupUiState())
+    val uiState: StateFlow<BackupUiState> = _uiState.asStateFlow()
 
     /** The name to offer in the "save as" picker, such as `closbot-backup-2026-12-21.zip`, using today's date. */
     fun suggestedFileName(): String = TODO("backupFileName(clock.now(), ZoneId.systemDefault())")
@@ -55,4 +58,9 @@ constructor(
 }
 
 /** `closbot-backup-2026-12-21.zip`: the date is the one [now] falls on in [zone], so it matches the user's calendar. */
-fun backupFileName(now: Instant, zone: ZoneId): String = TODO("format the local date")
+fun backupFileName(now: Instant, zone: ZoneId): String {
+    // TODO exporting more than once overwrites the back-up, is this a problem?
+    val date = now.toJavaInstant().atZone(zone).toLocalDate()
+
+    return "closbot-backup-$date.zip"
+}
