@@ -43,6 +43,9 @@ android {
     productFlavors {
         create("demo") {
             dimension = "repository"
+            // A separate app from prod on a device. Gradle uninstalls the app after device tests, which deletes its
+            // data, so they must not share an id with the app that holds the real notes.
+            applicationIdSuffix = ".demo"
         }
         create("prod") {
             dimension = "repository"
