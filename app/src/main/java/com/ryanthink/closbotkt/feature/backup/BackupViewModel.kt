@@ -24,13 +24,6 @@ import timber.log.Timber
  *
  * The file picker itself is the screen's job (it is an Activity result); this class gets the chosen location as text
  * and turns it into streams with [files], then hands them to [service].
- *
- * Hints:
- * - Work in `viewModelScope.launch`, like `AddNoteViewModel.onSave`; the service does its own IO dispatching.
- * - `files.openForWriting(destination).use { service.export(it) }`: the service closes the stream too, but if it fails
- *   early it may not, and closing twice is harmless.
- * - Catch `IOException` and `InvalidBackupException` and nothing else; a `CancellationException` must stay alive.
- * - Log the reason an [InvalidBackupException] was thrown with Timber; the screen only needs to say it isn't a backup.
  */
 @HiltViewModel
 class BackupViewModel
