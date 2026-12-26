@@ -41,8 +41,10 @@ interface BackupService {
      * Reads a backup from [input] and adds what the app does not already have, then closes it.
      *
      * Notes are told apart by their photo file name. A note the app already has is left exactly as it is (the user may
-     * have edited it since), so restoring the same backup again adds nothing. Restored notes keep their original
-     * `createdAt` and get new ids. A note whose photo is not in the backup is still restored.
+     * have edited it since), so restoring the same backup again adds nothing. If that note's photo file is gone,
+     * though, the photo is put back: Android's Auto Backup restores the database without the photos, and this is how
+     * they return. Restored notes keep their original `createdAt` and get new ids. A note whose photo is not in the
+     * backup is still restored.
      *
      * A photo file name that is not a plain file name (it has a `/` or a `\`, or is `..`) is never used: the note is
      * skipped and counted in [RestoreSummary.rejected], so a doctored backup can't write outside the photo folder.
@@ -69,6 +71,8 @@ data class RestoreSummary(
     val missingPhotos: Int,
     /** Notes skipped because their photo file name was not a plain file name. */
     val rejected: Int,
+    /** Photos put back for notes the app already had but whose photo file was gone. */
+    val recoveredPhotos: Int = 0,
 )
 
 /** The file is not a backup, is damaged, or was made by a newer version of the app. */
