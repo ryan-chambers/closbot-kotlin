@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import timber.log.Timber
 
 @HiltViewModel
 class AddNoteViewModel
@@ -81,6 +82,7 @@ constructor(
                 // A fresh form, so coming back to this tab starts a new note.
                 _uiState.value = AddNoteUiState(isSaved = true)
             } catch (e: IOException) {
+                Timber.w(e, "There was an exception adding the note")
                 // The form is kept as it was so the user can simply try again.
                 _uiState.update { it.copy(isSaving = false, hasError = true) }
             }

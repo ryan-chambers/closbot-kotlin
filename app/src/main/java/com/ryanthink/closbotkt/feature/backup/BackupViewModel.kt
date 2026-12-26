@@ -1,9 +1,12 @@
 package com.ryanthink.closbotkt.feature.backup
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.ryanthink.closbotkt.data.backup.BackupFiles
 import com.ryanthink.closbotkt.data.backup.BackupService
+import com.ryanthink.closbotkt.data.backup.InvalidBackupException
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.io.IOException
 import java.time.ZoneId
 import javax.inject.Inject
 import kotlin.time.Clock
@@ -12,6 +15,9 @@ import kotlin.time.toJavaInstant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import timber.log.Timber
 
 /**
  * Runs a backup or a restore once the user has chosen a file for it.
@@ -45,7 +51,28 @@ constructor(
      * The user picked where to save the backup. [destination] is null when they backed out of the picker, which does
      * nothing. Ignored while another backup or restore is under way.
      */
-    fun onBackupDestinationChosen(destination: String?): Unit = TODO("export to the destination")
+    fun onBackupDestinationChosen(destination: String?): Unit {
+        if (destination == null) {
+            return
+        }
+
+        _uiState.update { it.copy(isWorking = true, result = null) }
+
+        viewModelScope.launch {
+            try {
+                files.openForWriting(destination).use {
+                    val summary = service.export(it)
+                    _uiState.update { it.copy(isWorking = false, result = BackupResult.BackedUp(summary = summary)) }
+                }
+            } catch (e: IOException) {
+                Timber.w(e, "There was an exception exporting the backup")
+                _uiState.update { it.copy(isWorking = false, result = BackupResult.BackupFailed) }
+            } catch (e: InvalidBackupException) {
+                Timber.w(e, "The backup was invalid")
+                _uiState.update { it.copy(isWorking = false, result = BackupResult.BackupFailed) }
+            }
+        }
+    }
 
     /**
      * The user picked a backup to restore. [source] is null when they backed out of the picker, which does nothing.
