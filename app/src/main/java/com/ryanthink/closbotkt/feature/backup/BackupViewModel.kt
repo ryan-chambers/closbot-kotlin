@@ -51,7 +51,7 @@ constructor(
      * The user picked where to save the backup. [destination] is null when they backed out of the picker, which does
      * nothing. Ignored while another backup or restore is under way.
      */
-    fun onBackupDestinationChosen(destination: String?): Unit {
+    fun onBackupDestinationChosen(destination: String?) {
         if (destination == null) {
             return
         }
@@ -60,8 +60,8 @@ constructor(
 
         viewModelScope.launch {
             try {
-                files.openForWriting(destination).use {
-                    val summary = service.export(it)
+                files.openForWriting(destination).use { outputStream ->
+                    val summary = service.export(outputStream)
                     _uiState.update { it.copy(isWorking = false, result = BackupResult.BackedUp(summary = summary)) }
                 }
             } catch (e: IOException) {
