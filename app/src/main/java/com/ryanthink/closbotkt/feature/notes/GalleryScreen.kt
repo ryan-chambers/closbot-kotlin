@@ -71,13 +71,6 @@ fun GalleryScreen(
             backupViewModel.onRestoreSourceChosen(uri?.toString())
         }
 
-    // To open them: saveBackup.launch(suggestedFileName) and openBackup.launch(arrayOf(...)). Some file providers
-    // label a zip "application/octet-stream" or "application/x-zip-compressed", so list those next to
-    // "application/zip", or the user's backup may be greyed out in the picker.
-    //
-    // BACKUP, step 4 (last, once BackupViewModel works): add `backupViewModel: BackupViewModel = hiltViewModel()` to
-    // this function, collect its uiState, and pass BackupMenu and BackupStatus into GalleryContent.
-
     GalleryContent(
         state = state,
         photoFile = viewModel::photoFile,
@@ -88,7 +81,7 @@ fun GalleryScreen(
         topBarActions = {
             BackupMenu(
                 enabled = !backupState.isWorking,
-                onBackUp = { saveBackup.launch("closbot-backup.zip") },
+                onBackUp = { saveBackup.launch(backupViewModel.suggestedFileName()) },
                 onRestore = {
                     openBackup.launch(
                         arrayOf("application/zip", "application/octet-stream", "application/x-zip-compressed")
@@ -96,7 +89,7 @@ fun GalleryScreen(
                 },
             )
         },
-        belowTopBar = { BackupStatus(state = backupState, onResultShown = {}) },
+        belowTopBar = { BackupStatus(state = backupState, onResultShown = backupViewModel::onResultShown) },
     )
 }
 
