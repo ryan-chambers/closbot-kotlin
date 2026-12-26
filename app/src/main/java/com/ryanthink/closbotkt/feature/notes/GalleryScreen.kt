@@ -44,7 +44,7 @@ import com.ryanthink.closbotkt.R
 import com.ryanthink.closbotkt.data.notes.WineNote
 import com.ryanthink.closbotkt.feature.backup.BackupMenu
 import com.ryanthink.closbotkt.feature.backup.BackupStatus
-import com.ryanthink.closbotkt.feature.backup.BackupUiState
+import com.ryanthink.closbotkt.feature.backup.BackupViewModel
 import java.io.File
 
 /**
@@ -56,15 +56,20 @@ fun GalleryScreen(
     onNoteClick: (noteId: Long) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: GalleryViewModel = hiltViewModel(),
+    backupViewModel: BackupViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val backupState by backupViewModel.uiState.collectAsStateWithLifecycle()
 
     val saveBackup =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
-            /* uri?.toString() goes to the ViewModel; null means the user backed out */
+            backupViewModel.onBackupDestinationChosen(destination = uri?.toString())
         }
 
-    val openBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> }
+    val openBackup =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            backupViewModel.onRestoreSourceChosen(uri?.toString())
+        }
 
     // To open them: saveBackup.launch(suggestedFileName) and openBackup.launch(arrayOf(...)). Some file providers
     // label a zip "application/octet-stream" or "application/x-zip-compressed", so list those next to
@@ -73,7 +78,6 @@ fun GalleryScreen(
     // BACKUP, step 4 (last, once BackupViewModel works): add `backupViewModel: BackupViewModel = hiltViewModel()` to
     // this function, collect its uiState, and pass BackupMenu and BackupStatus into GalleryContent.
 
-    val backupState = BackupUiState()
     GalleryContent(
         state = state,
         photoFile = viewModel::photoFile,
