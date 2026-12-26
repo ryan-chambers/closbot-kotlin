@@ -42,6 +42,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.ryanthink.closbotkt.R
 import com.ryanthink.closbotkt.data.notes.WineNote
+import com.ryanthink.closbotkt.feature.backup.BackupMenu
+import com.ryanthink.closbotkt.feature.backup.BackupStatus
+import com.ryanthink.closbotkt.feature.backup.BackupUiState
 import java.io.File
 
 /**
@@ -55,9 +58,6 @@ fun GalleryScreen(
     viewModel: GalleryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-
-    // BACKUP, step 3: the file pickers. Register both here, at the top level of the composable, never inside an
-    // onClick (compare AddNoteScreen's photo picker).
 
     val saveBackup =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
@@ -73,6 +73,7 @@ fun GalleryScreen(
     // BACKUP, step 4 (last, once BackupViewModel works): add `backupViewModel: BackupViewModel = hiltViewModel()` to
     // this function, collect its uiState, and pass BackupMenu and BackupStatus into GalleryContent.
 
+    val backupState = BackupUiState()
     GalleryContent(
         state = state,
         photoFile = viewModel::photoFile,
@@ -80,6 +81,18 @@ fun GalleryScreen(
         onTagSelected = viewModel::onTagSelected,
         onNoteClick = onNoteClick,
         modifier = modifier,
+        topBarActions = {
+            BackupMenu(
+                enabled = !backupState.isWorking,
+                onBackUp = { saveBackup.launch("closbot-backup.zip") },
+                onRestore = {
+                    openBackup.launch(
+                        arrayOf("application/zip", "application/octet-stream", "application/x-zip-compressed")
+                    )
+                },
+            )
+        },
+        belowTopBar = { BackupStatus(state = backupState, onResultShown = {}) },
     )
 }
 
