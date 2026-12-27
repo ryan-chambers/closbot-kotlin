@@ -139,6 +139,9 @@ private fun resultMessage(result: BackupResult): String =
                     countMessage(R.plurals.backup_already_present, summary.alreadyPresent).takeIf {
                         summary.alreadyPresent > 0
                     },
+                    countMessage(R.plurals.backup_photos_recovered, summary.recoveredPhotos).takeIf {
+                        summary.recoveredPhotos > 0
+                    },
                     countMessage(R.plurals.backup_without_photo, summary.missingPhotos).takeIf {
                         summary.missingPhotos > 0
                     },

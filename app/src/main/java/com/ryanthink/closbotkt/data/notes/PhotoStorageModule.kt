@@ -12,7 +12,8 @@ import javax.inject.Singleton
 
 /**
  * Photos go in the app's private `filesDir`: other apps can't read them and no storage permission is needed. They are
- * removed on uninstall, which is the same lifetime as the notes database.
+ * removed on uninstall. Unlike the notes database they are not in Android's cloud backup (see
+ * `res/xml/data_extraction_rules.xml`, which names this folder).
  */
 @Module
 @InstallIn(SingletonComponent::class)

@@ -334,6 +334,31 @@ class ZipBackupServiceTest {
         assertArrayEquals(byteArrayOf(2), device.photoBytes("new-one"))
     }
 
+    // Android's Auto Backup brings back the database but not the photos (see data_extraction_rules.xml).
+
+    @Test
+    fun `notes that are here without their photos get them back, and are otherwise left alone`() = runTest {
+        val original = device.seed(details = "as backed up", photo = byteArrayOf(4, 5, 6))
+        val (zip, _) = device.export()
+        device.photos.delete(original.photoFileName)
+
+        val summary = device.restore(zip)
+
+        assertEquals(RestoreSummary(restored = 0, alreadyPresent = 1, 0, 0, recoveredPhotos = 1), summary)
+        assertArrayEquals(byteArrayOf(4, 5, 6), device.photoBytes(original.photoFileName))
+        assertEquals(listOf(original), device.notes())
+    }
+
+    @Test
+    fun `a photo missing from both the app and the backup is not counted as recovered`() = runTest {
+        val note = device.seed(photo = null)
+
+        val summary = device.restore(zipOf(notesJson(noteJson(note.photoFileName))))
+
+        assertEquals(RestoreSummary(restored = 0, alreadyPresent = 1, 0, 0, recoveredPhotos = 0), summary)
+        assertNull(device.photoBytes(note.photoFileName))
+    }
+
     @Test
     fun `restoring the same backup again adds nothing`() = runTest {
         val zip =

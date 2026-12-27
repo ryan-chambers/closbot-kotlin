@@ -100,6 +100,8 @@ constructor(
                 var alreadyPresent = 0
                 var rejected = 0
                 val waiting = LinkedHashMap<String, BackupNote>()
+                // Notes the app has whose photo file is gone, for example after Android's Auto Backup.
+                val lostPhotos = mutableSetOf<String>()
                 for (note in backup.notes) {
                     val name = note.photoFileName
                     when {
@@ -107,19 +109,30 @@ constructor(
                             Timber.w("Rejecting note with unsafe photo name: $name")
                             rejected++
                         }
-                        name in alreadyHave || name in waiting -> alreadyPresent++
+                        name in alreadyHave -> {
+                            alreadyPresent++
+                            if (!photos.fileFor(name).exists()) lostPhotos += name
+                        }
+                        name in waiting -> alreadyPresent++
                         else -> waiting[name] = note
                     }
                 }
 
                 var restored = 0
+                var recoveredPhotos = 0
                 while (true) {
                     val entry = zip.nextEntry ?: break
                     if (!entry.name.startsWith(PHOTOS_PREFIX)) continue
                     val name = entry.name.removePrefix(PHOTOS_PREFIX)
-                    // Photos nobody refers to (or whose note we already have) are skipped; the zip moves on by itself.
-                    val note = waiting.remove(name) ?: continue
                     // copyInAs closes what it is given, and that must not close the whole zip.
+                    if (lostPhotos.remove(name)) {
+                        photos.copyInAs(name, UnclosableInputStream(zip))
+                        recoveredPhotos++
+                        continue
+                    }
+                    // Photos nobody refers to (or whose note and photo we have) are skipped; the zip moves on by
+                    // itself.
+                    val note = waiting.remove(name) ?: continue
                     photos.copyInAs(name, UnclosableInputStream(zip))
                     notes.restoreNote(note.toNewWineNote(), note.createdAt)
                     restored++
@@ -137,6 +150,7 @@ constructor(
                     alreadyPresent = alreadyPresent,
                     missingPhotos = missingPhotos,
                     rejected = rejected,
+                    recoveredPhotos = recoveredPhotos,
                 )
             }
         }
