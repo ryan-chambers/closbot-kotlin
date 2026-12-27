@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Overrides main's strings in the demo flavor, so the two apps can be told apart on a device. -->
+<resources>
+    <string name="app_name">ClosBot Demo</string>
+</resources>
