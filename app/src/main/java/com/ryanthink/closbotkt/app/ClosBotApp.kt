@@ -44,7 +44,7 @@ fun ClosBotApp(navController: NavHostController = rememberNavController()) {
                         NavigationBarItem(
                             selected = currentDestination?.hierarchy?.any { it.hasRoute(top.route::class) } == true,
                             onClick = { navController.navigateToTopLevel(top) },
-                            icon = { Icon(top.icon, contentDescription = null) },
+                            icon = { Icon(top.icon(), contentDescription = null) },
                             label = { Text(stringResource(top.labelRes)) },
                         )
                     }
