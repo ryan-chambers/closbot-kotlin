@@ -2,10 +2,12 @@ package com.ryanthink.closbotkt
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
@@ -73,7 +75,8 @@ class EditNoteFlowTest : HiltComposeTest() {
         pressBack()
 
         composeRule.onNodeWithText(text(R.string.gallery_search_hint)).assertIsDisplayed()
-        composeRule.onNodeWithText(text(R.string.nav_gallery)).assertIsDisplayed()
+        // The gallery's top bar says "Gallery" too, so ask for the bottom tab, which is the selectable one.
+        composeRule.onNode(hasText(text(R.string.nav_gallery)) and isSelectable()).assertIsSelected()
         composeRule.onNode(noteLabelled("Chablis")).assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.edit_note_save)).assertDoesNotExist()
     }
