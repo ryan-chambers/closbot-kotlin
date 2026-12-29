@@ -3,10 +3,6 @@ package com.ryanthink.closbotkt.feature.vintage
 import androidx.compose.foundation.layout.ExperimentalGridApi
 import androidx.compose.foundation.layout.Grid
 import androidx.compose.foundation.layout.GridFlow
-import androidx.compose.foundation.layout.GridTrackSize.Companion.Fixed
-import androidx.compose.foundation.layout.GridTrackSize.Companion.Percentage
-import androidx.compose.foundation.layout.columns
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -19,9 +15,11 @@ import com.ryanthink.closbotkt.ui.theme.ClosBotTheme
 fun VintageScreen(modifier: Modifier = Modifier) {
     Grid(
         config = {
-            columns(Fixed(120.dp), Percentage(0.33f), Percentage(0.33f), Percentage(0.33f))
-            // Rows are implicit
-            flow = GridFlow.Row // Default
+            column(100.dp)
+            column(1.fr)
+            column(1.fr)
+            column(2.fr)
+            flow = GridFlow.Row
             gap(4.dp)
         }
     ) {
@@ -36,7 +34,6 @@ fun VintageScreen(modifier: Modifier = Modifier) {
         Text("A cooler year, neither particularly good nor bad. A winegrower's vintage, so always make sure you check the producer")
     }}
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Preview(showBackground = true)
 @Composable
 private fun VintageScreenPreview() {
