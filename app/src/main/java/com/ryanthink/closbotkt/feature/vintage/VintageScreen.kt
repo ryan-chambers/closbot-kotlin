@@ -1,6 +1,5 @@
 package com.ryanthink.closbotkt.feature.vintage
 
-import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalGridApi
 import androidx.compose.foundation.layout.Grid
@@ -10,13 +9,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import com.ryanthink.closbotkt.ui.theme.ClosBotTheme
-import timber.log.Timber
 
 @OptIn(ExperimentalGridApi::class)
 @Composable
@@ -62,25 +63,19 @@ fun Accordion(
     startsOpen: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val expandedState = remember {
-        MutableTransitionState(startsOpen).apply {
-            targetState = true
-        }
-    }
+    var expandedState by rememberSaveable { mutableStateOf(startsOpen) }
 
     Column(modifier = Modifier.fillMaxSize()) {
         Button(
             onClick = {
-                val newVal = !expandedState.currentState
-                Timber.i("Button clicked. Current state %s, new state should be %s", expandedState.currentState, newVal)
-                expandedState.targetState = !expandedState.targetState
+                expandedState = !expandedState
             },
             Modifier.fillMaxWidth(),
         ) {
             Text(label)
         }
 
-        if (expandedState.currentState) {
+        if (expandedState) {
             content()
         }
     }
