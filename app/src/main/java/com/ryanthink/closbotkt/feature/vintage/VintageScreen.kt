@@ -16,31 +16,34 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import com.ryanthink.closbotkt.ui.theme.ClosBotTheme
+import timber.log.Timber
 
 @OptIn(ExperimentalGridApi::class)
 @Composable
 fun VintageScreen(modifier: Modifier = Modifier) {
-    Grid(
-        config = {
-            column(100.dp)
-            column(1.fr)
-            column(1.fr)
-            column(2.fr)
-            flow = GridFlow.Row
-            gap(4.dp)
-        }
-    ) {
-        Text("Year", fontSize = 6.em)
-        Text("Reds", fontSize = 6.em)
-        Text("Whites", fontSize = 6.em)
-        Text("Notes", fontSize = 6.em)
+    Accordion(label = "Vintage Report") {
+        Grid(
+            config = {
+                column(100.dp)
+                column(1.fr)
+                column(1.fr)
+                column(2.fr)
+                flow = GridFlow.Row
+                gap(4.dp)
+            }
+        ) {
+            Text("Year", fontSize = 6.em)
+            Text("Reds", fontSize = 6.em)
+            Text("Whites", fontSize = 6.em)
+            Text("Notes", fontSize = 6.em)
 
-        Text("2024")
-        Text("17/20. Aside from the best reds, the full-bodied, fruity reds should be drunk young")
-        Text("17.5/20. Better in Yonne, Challonaise, Maconnais")
-        Text(
-            "A cooler year, neither particularly good nor bad. A winegrower's vintage, so always make sure you check the producer"
-        )
+            Text("2024")
+            Text("17/20. Aside from the best reds, the full-bodied, fruity reds should be drunk young")
+            Text("17.5/20. Better in Yonne, Challonaise, Maconnais")
+            Text(
+                "A cooler year, neither particularly good nor bad. A winegrower's vintage, so always make sure you check the producer"
+            )
+        }
     }
 }
 
@@ -53,11 +56,27 @@ private fun VintageScreenPreview() {
 }
 
 @Composable
-fun Accordion(modifier: Modifier = Modifier, label: String, startsOpen: Boolean  = true, content: @Composable () -> Unit) {
-    val expandedState = remember { MutableTransitionState(startsOpen) }
+fun Accordion(
+    modifier: Modifier = Modifier,
+    label: String,
+    startsOpen: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    val expandedState = remember {
+        MutableTransitionState(startsOpen).apply {
+            targetState = true
+        }
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        Button(onClick = { expandedState.targetState = !expandedState.targetState }, Modifier.fillMaxWidth()) {
+        Button(
+            onClick = {
+                val newVal = !expandedState.currentState
+                Timber.i("Button clicked. Current state %s, new state should be %s", expandedState.currentState, newVal)
+                expandedState.targetState = !expandedState.targetState
+            },
+            Modifier.fillMaxWidth(),
+        ) {
             Text(label)
         }
 
