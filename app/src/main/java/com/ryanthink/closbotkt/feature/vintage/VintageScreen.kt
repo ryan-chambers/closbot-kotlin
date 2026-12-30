@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.ExperimentalGridApi
 import androidx.compose.foundation.layout.Grid
 import androidx.compose.foundation.layout.GridFlow
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -51,12 +53,15 @@ private fun VintageScreenPreview() {
 }
 
 @Composable
-fun Accordion(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val expanededState = remember { MutableTransitionState(true) }
+fun Accordion(modifier: Modifier = Modifier, label: String, startsOpen: Boolean  = true, content: @Composable () -> Unit) {
+    val expandedState = remember { MutableTransitionState(startsOpen) }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        Text("Accordion panel")
-        if (expanededState.currentState) {
+        Button(onClick = { expandedState.targetState = !expandedState.targetState }, Modifier.fillMaxWidth()) {
+            Text(label)
+        }
+
+        if (expandedState.currentState) {
             content()
         }
     }
@@ -66,8 +71,18 @@ fun Accordion(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
 @Composable
 private fun AccordionPreview() {
     ClosBotTheme {
-        Accordion() {
-            Text("Hi, I'm the accordion content")
+        Accordion(label = "Open Label") {
+            Text("Hi, I'm the open accordion content")
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun AccordionPreviewClosed() {
+    ClosBotTheme {
+        Accordion(label = "Closed Label", startsOpen = false) {
+            Text("Hi, I'm the closed accordion content")
         }
     }
 }
