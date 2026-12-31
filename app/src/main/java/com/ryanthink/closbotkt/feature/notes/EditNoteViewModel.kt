@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ryanthink.closbotkt.app.EditNoteRoute
+import com.ryanthink.closbotkt.data.assistant.WineAssistantRepository
 import com.ryanthink.closbotkt.data.notes.PhotoStorage
 import com.ryanthink.closbotkt.data.notes.WineNote
 import com.ryanthink.closbotkt.data.notes.WineNoteRepository
@@ -24,6 +25,7 @@ class EditNoteViewModel
 constructor(
     private val repository: WineNoteRepository,
     private val photoStorage: PhotoStorage,
+    private val wineAssistant: WineAssistantRepository,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
     private val noteId: Long = checkNotNull(savedStateHandle.get<Long>(EditNoteRoute::noteId.name))
@@ -108,8 +110,10 @@ constructor(
 
                     try {
                         Timber.i("Auto-detecting labels")
-//                        repository.deleteNote(current)
-                        editing { it.copy(isBusy = false) }
+
+                        val labels: List<String> = wineAssistant.readLabels()
+
+                        editing { it.copy(isBusy = false, labelsText = labels.joinToString { "," }) }
                     } catch (e: IOException) {
                         editing { it.copy(hasError = true, isBusy = false) }
                         Timber.e(e)

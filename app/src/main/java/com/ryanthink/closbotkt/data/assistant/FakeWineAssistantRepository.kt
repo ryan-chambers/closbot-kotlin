@@ -15,4 +15,6 @@ class FakeWineAssistantRepository @Inject constructor() : WineAssistantRepositor
 
     override suspend fun describeWineBottle(photo: ByteArray): String =
         "This bottle of 2019 looks **simply wonderful**."
+
+    override suspend fun readLabels(): List<String> = listOf("Domaine Rollet", "Pernand-Vergelesses", "2023")
 }

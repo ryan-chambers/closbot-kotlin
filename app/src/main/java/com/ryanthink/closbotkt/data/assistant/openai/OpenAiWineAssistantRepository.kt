@@ -137,6 +137,8 @@ constructor(
         )
     }
 
+    override suspend fun readLabels(): List<String> = listOf("Domaine Rollet", "Pernand-Vergelesses", "2023")
+
     private suspend fun readWineLabel(photo: ByteArray): String {
         return parseWineLabelResponse(
             readImage(choice = models.labelReading, prompt = readWinePhotoPrompt(), photo = photo, detail = "auto")
