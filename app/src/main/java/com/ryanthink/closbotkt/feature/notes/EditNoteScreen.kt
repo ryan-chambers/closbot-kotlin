@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -36,6 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.ryanthink.closbotkt.R
 import java.io.File
+import timber.log.Timber
 
 @Composable
 fun EditNoteScreen(
@@ -109,11 +111,13 @@ fun EditNoteContent(
                     supportingText = { Text(stringResource(R.string.edit_note_labels_hint)) },
                     singleLine = true,
                     trailingIcon = {
-                        Icon(
-                            // TODO need better icon
-                            Icons.Default.Send,
-                            contentDescription = stringResource(R.string.edit_note_auto_detect),
-                        )
+                        IconButton(onClick = { Timber.i("Clicked auto-detect") }) {
+                            Icon(
+                                // TODO need better icon
+                                Icons.Default.Send,
+                                contentDescription = stringResource(R.string.edit_note_auto_detect),
+                            )
+                        }
                     },
                 )
 
