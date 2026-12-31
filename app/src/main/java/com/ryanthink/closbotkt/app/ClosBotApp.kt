@@ -24,7 +24,6 @@ import com.ryanthink.closbotkt.feature.chat.ChatScreen
 import com.ryanthink.closbotkt.feature.notes.AddNoteScreen
 import com.ryanthink.closbotkt.feature.notes.EditNoteScreen
 import com.ryanthink.closbotkt.feature.notes.GalleryScreen
-import com.ryanthink.closbotkt.feature.vintage.VintageScreen
 
 @Composable
 fun ClosBotApp(navController: NavHostController = rememberNavController()) {
@@ -64,7 +63,6 @@ fun ClosBotApp(navController: NavHostController = rememberNavController()) {
             composable<GalleryRoute> {
                 GalleryScreen(onNoteClick = { navController.navigate(EditNoteRoute(it)) })
             }
-            composable<VintageRoute> { VintageScreen() }
             composable<EditNoteRoute> {
                 EditNoteScreen(onDone = { navController.popBackStack() })
             }
