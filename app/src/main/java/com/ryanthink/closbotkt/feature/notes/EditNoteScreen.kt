@@ -37,7 +37,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.ryanthink.closbotkt.R
 import java.io.File
-import timber.log.Timber
 
 @Composable
 fun EditNoteScreen(
@@ -62,6 +61,7 @@ fun EditNoteScreen(
         onLabelsChange = viewModel::onLabelsChange,
         onSave = viewModel::onSave,
         onDeleteConfirmed = viewModel::onDeleteConfirmed,
+        onAutoDetectLabels = viewModel::onAutoDetectLabels,
         modifier = modifier,
     )
 }
@@ -74,6 +74,7 @@ fun EditNoteContent(
     onLabelsChange: (String) -> Unit,
     onSave: () -> Unit,
     onDeleteConfirmed: () -> Unit,
+    onAutoDetectLabels: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
@@ -111,7 +112,7 @@ fun EditNoteContent(
                     supportingText = { Text(stringResource(R.string.edit_note_labels_hint)) },
                     singleLine = true,
                     trailingIcon = {
-                        IconButton(onClick = { Timber.i("Clicked auto-detect") }) {
+                        IconButton(onClick = onAutoDetectLabels, enabled = !state.isBusy) {
                             Icon(
                                 // TODO need better icon
                                 Icons.Default.Send,

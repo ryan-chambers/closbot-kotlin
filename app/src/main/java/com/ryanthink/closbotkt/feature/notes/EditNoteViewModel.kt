@@ -98,6 +98,27 @@ constructor(
 
     fun onFinishedHandled() = editing { it.copy(isFinished = false) }
 
+    fun onAutoDetectLabels() {
+        val current = note ?: return
+        val form = _uiState.value
+        if (form is EditNoteUiState.Editing) {
+            if (!form.isBusy) {
+                viewModelScope.launch {
+                    editing { it.copy(isBusy = true, hasError = false) }
+
+                    try {
+                        Timber.i("Auto-detecting labels")
+//                        repository.deleteNote(current)
+                        editing { it.copy(isBusy = false) }
+                    } catch (e: IOException) {
+                        editing { it.copy(hasError = true, isBusy = false) }
+                        Timber.e(e)
+                    }
+                }
+            }
+        }
+    }
+
     fun fileForPhoto(): File? {
         val current = note ?: return null
         return photoStorage.fileFor(current.photoFileName)
