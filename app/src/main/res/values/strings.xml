@@ -4,10 +4,8 @@
     <string name="nav_chat">Chat</string>
     <string name="nav_add_note">Add note</string>
     <string name="nav_gallery">Gallery</string>
-    <string name="nav_vintage">Vintage</string>
 
     <string name="screen_edit_note">Editing note %1$d</string>
-    <string name="screen_vintage">Vintage screen</string>
 
     <string name="add_note_choose_photo">Choose photo</string>
     <string name="add_note_take_photo">Take photo</string>

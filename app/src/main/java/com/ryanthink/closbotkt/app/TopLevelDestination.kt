@@ -4,7 +4,6 @@ import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
@@ -20,5 +19,4 @@ enum class TopLevelDestination(
     Chat(ChatRoute, R.string.nav_chat, { ImageVector.vectorResource(R.drawable.ic_chat_wine) }),
     AddNote(AddNoteRoute, R.string.nav_add_note, { Icons.Default.Add }),
     Gallery(GalleryRoute, R.string.nav_gallery, { Icons.AutoMirrored.Filled.List }),
-    Vintage(VintageRoute, R.string.nav_vintage, { Icons.Default.DateRange }),
 }

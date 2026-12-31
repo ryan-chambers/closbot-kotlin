@@ -15,15 +15,9 @@ class NavigationShellTest : HiltComposeTest() {
     @Test
     fun startsOnChatWithAllTabsVisible() {
         composeRule.onNodeWithText(text(R.string.chat_greeting)).assertIsDisplayed()
-        listOf(R.string.nav_chat, R.string.nav_add_note, R.string.nav_gallery, R.string.nav_vintage).forEach {
+        listOf(R.string.nav_chat, R.string.nav_add_note, R.string.nav_gallery).forEach {
             composeRule.onNodeWithText(text(it)).assertIsDisplayed()
         }
-    }
-
-    @Test
-    fun tappingATabShowsItsScreen() {
-        composeRule.onNodeWithText(text(R.string.nav_vintage)).performClick()
-        composeRule.onNodeWithText(text(R.string.screen_vintage)).assertIsDisplayed()
     }
 
     @Test
@@ -46,7 +40,7 @@ class NavigationShellTest : HiltComposeTest() {
         composeRule.onNode(hasSetTextAction()).performImeAction()
         composeRule.onNodeWithText("What pairs with duck?").assertIsDisplayed()
 
-        composeRule.onNodeWithText(text(R.string.nav_vintage)).performClick()
+        composeRule.onNodeWithText(text(R.string.nav_gallery)).performClick()
         composeRule.onNodeWithText(text(R.string.nav_chat)).performClick()
 
         composeRule.onNodeWithText("What pairs with duck?").assertIsDisplayed()

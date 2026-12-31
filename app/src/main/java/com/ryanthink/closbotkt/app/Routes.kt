@@ -11,6 +11,4 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object GalleryRoute
 
-@Serializable data object VintageRoute
-
 @Serializable data class EditNoteRoute(val noteId: Long)
