@@ -79,4 +79,5 @@
     <string name="edit_note_cancel">Cancel</string>
     <string name="edit_note_not_found">Couldn\'t load this note.</string>
     <string name="edit_note_loading">Loading</string>
+    <string name="edit_note_auto_detect">Auto-detect</string>
 </resources>
