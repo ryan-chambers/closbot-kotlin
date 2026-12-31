@@ -24,6 +24,8 @@ import timber.log.Timber
  * [Singleton] because [previousResponseId] is this app's one conversation's state; a fresh instance per injection would
  * silently drop it and start a new conversation with OpenAI on every screen recreation.
  */
+data class WineBottleInfo(val producer: String, val appellation: String?, val vintage: String?)
+
 @Singleton
 class OpenAiWineAssistantRepository
 @Inject
@@ -137,10 +139,28 @@ constructor(
         )
     }
 
-    override suspend fun readLabels(): List<String> = listOf("Domaine Rollet", "Pernand-Vergelesses", "2023")
+    override suspend fun readLabels(photo: ByteArray): List<String> {
+        // TODO re-factor so that readLabels and describeWineBottle call the same private function but format
+        // the response differently
+        val wineInfo =
+            parseWineLabelResponse(
+                readImage(choice = models.labelReading, prompt = readWinePhotoPrompt(), photo = photo, detail = "auto")
+            )
+
+        val labels = ArrayList<String>()
+        labels.add(wineInfo.producer)
+        if (wineInfo.appellation != null) {
+            labels.add(wineInfo.appellation)
+        }
+        if (wineInfo.vintage != null) {
+            labels.add(wineInfo.vintage)
+        }
+
+        return labels
+    }
 
     private suspend fun readWineLabel(photo: ByteArray): String {
-        return parseWineLabelResponse(
+        return parseWineLabelResponseToOneLine(
             readImage(choice = models.labelReading, prompt = readWinePhotoPrompt(), photo = photo, detail = "auto")
         )
     }
@@ -158,7 +178,54 @@ constructor(
         return response.outputText() ?: error("OpenAI response had no reply text")
     }
 
-    private fun parseWineLabelResponse(response: String?): String {
+    private fun parseWineLabelResponseToOneLine(response: String?): String {
+        //        Timber.i(response)
+        //
+        //        if (response.isNullOrBlank()) throw CouldNotIdentifyBottleException()
+        //
+        //        val lines = response.split("\n")
+        //        var producer: String? = null
+        //        var appellation: String? = null
+        //        var vintage: String? = null
+        //
+        //        lines.forEach {
+        //            val kv = it.split(":", limit = 2).map { linePart -> linePart.trim() }
+        //            if (kv.size == 2) {
+        //                val value = kv[1]
+        //                val key = kv.first().lowercase(Locale.ENGLISH)
+        //                when (key) {
+        //                    "producer" -> {
+        //                        producer = value
+        //                    }
+        //
+        //                    "appellation" -> {
+        //                        appellation = value
+        //                    }
+        //
+        //                    "vintage" -> {
+        //                        vintage = value
+        //                    }
+        //                }
+        //            }
+        //        }
+        //
+        //        if (producer.isNullOrBlank() || isNotApplicable(producer)) {
+        //            throw CouldNotIdentifyBottleException()
+        //        }
+
+        val wineBottleInfo = parseWineLabelResponse(response)
+        val sb = StringBuilder(wineBottleInfo.producer)
+        if (wineBottleInfo.appellation != null && !isNotApplicable(wineBottleInfo.appellation)) {
+            sb.append(" $wineBottleInfo.appellation")
+        }
+        if (wineBottleInfo.vintage != null && !isNotApplicable(wineBottleInfo.vintage)) {
+            sb.append(" $wineBottleInfo.vintage")
+        }
+
+        return sb.toString()
+    }
+
+    private fun parseWineLabelResponse(response: String?): WineBottleInfo {
         Timber.i(response)
 
         if (response.isNullOrBlank()) throw CouldNotIdentifyBottleException()
@@ -193,15 +260,7 @@ constructor(
             throw CouldNotIdentifyBottleException()
         }
 
-        val sb = StringBuilder(producer)
-        if (appellation != null && !isNotApplicable(appellation)) {
-            sb.append(" $appellation")
-        }
-        if (vintage != null && !isNotApplicable(vintage)) {
-            sb.append(" $vintage")
-        }
-
-        return sb.toString()
+        return WineBottleInfo(producer = producer, appellation = appellation, vintage = vintage)
     }
 
     private fun isNotApplicable(s: String): Boolean {

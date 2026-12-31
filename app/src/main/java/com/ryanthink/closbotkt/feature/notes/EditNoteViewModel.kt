@@ -101,22 +101,25 @@ constructor(
     fun onFinishedHandled() = editing { it.copy(isFinished = false) }
 
     fun onAutoDetectLabels() {
-        val _current = note ?: return
+        val current = note ?: return
         val form = _uiState.value
         if (form is EditNoteUiState.Editing) {
             if (!form.isBusy) {
-                viewModelScope.launch {
-                    editing { it.copy(isBusy = true, hasError = false) }
+                val file = fileForPhoto()
+                if (file != null) {
+                    viewModelScope.launch {
+                        editing { it.copy(isBusy = true, hasError = false) }
 
-                    try {
-                        Timber.i("Auto-detecting labels")
+                        try {
+                            Timber.i("Auto-detecting labels")
 
-                        val labels: List<String> = wineAssistant.readLabels()
+                            val labels: List<String> = wineAssistant.readLabels(file.readBytes())
 
-                        editing { it.copy(isBusy = false, labelsText = formatLabels(labels)) }
-                    } catch (e: IOException) {
-                        editing { it.copy(hasError = true, isBusy = false) }
-                        Timber.e(e)
+                            editing { it.copy(isBusy = false, labelsText = formatLabels(labels)) }
+                        } catch (e: IOException) {
+                            editing { it.copy(hasError = true, isBusy = false) }
+                            Timber.e(e)
+                        }
                     }
                 }
             }

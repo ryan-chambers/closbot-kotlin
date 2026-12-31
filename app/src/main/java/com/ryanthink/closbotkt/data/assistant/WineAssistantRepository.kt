@@ -27,8 +27,7 @@ interface WineAssistantRepository {
     /** @throws CouldNotIdentifyBottleException if wine could not be identified */
     suspend fun describeWineBottle(photo: ByteArray): String
 
-    // TODO need photo
-    suspend fun readLabels(): List<String>
+    suspend fun readLabels(photo: ByteArray): List<String>
 }
 
 /** The photo of a wine list did not yield any wines, so there is nothing to recommend. */
