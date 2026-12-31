@@ -6,7 +6,11 @@ import androidx.compose.foundation.layout.Grid
 import androidx.compose.foundation.layout.GridFlow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -73,9 +77,12 @@ fun Accordion(
             Modifier.fillMaxWidth(),
         ) {
             Text(label)
+            Icon(
+                // TODO need chevron icons
+                if (expandedState) Icons.Default.MoreVert else Icons.Default.ArrowDropDown,
+                contentDescription = if (expandedState) "Expand" else "Collapse",
+            )
         }
-
-        // TODO add up/down chevron at the end
 
         if (expandedState) {
             content()
