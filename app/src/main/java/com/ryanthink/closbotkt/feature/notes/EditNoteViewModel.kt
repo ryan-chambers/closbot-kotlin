@@ -101,7 +101,7 @@ constructor(
     fun onFinishedHandled() = editing { it.copy(isFinished = false) }
 
     fun onAutoDetectLabels() {
-        val current = note ?: return
+        val _current = note ?: return
         val form = _uiState.value
         if (form is EditNoteUiState.Editing) {
             if (!form.isBusy) {
@@ -113,7 +113,7 @@ constructor(
 
                         val labels: List<String> = wineAssistant.readLabels()
 
-                        editing { it.copy(isBusy = false, labelsText = labels.joinToString { "," }) }
+                        editing { it.copy(isBusy = false, labelsText = formatLabels(labels)) }
                     } catch (e: IOException) {
                         editing { it.copy(hasError = true, isBusy = false) }
                         Timber.e(e)
