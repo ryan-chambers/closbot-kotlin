@@ -7,8 +7,8 @@ import androidx.compose.foundation.layout.GridFlow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -78,8 +78,7 @@ fun Accordion(
         ) {
             Text(label)
             Icon(
-                // TODO need chevron icons
-                if (expandedState) Icons.Default.MoreVert else Icons.Default.ArrowDropDown,
+                if (expandedState) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
                 contentDescription = if (expandedState) "Expand" else "Collapse",
             )
         }
