@@ -49,6 +49,7 @@ class AddNoteContentTest {
                         labels += it
                         state = state.copy(labelsText = it)
                     },
+                    onAutoDetectLabels = {},
                     onSave = { saveRequests++ },
                 )
             }

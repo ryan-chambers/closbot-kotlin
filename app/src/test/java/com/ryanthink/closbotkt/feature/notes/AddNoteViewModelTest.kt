@@ -2,6 +2,9 @@ package com.ryanthink.closbotkt.feature.notes
 
 import androidx.lifecycle.SavedStateHandle
 import com.ryanthink.closbotkt.MainDispatcherRule
+import com.ryanthink.closbotkt.data.assistant.CouldNotIdentifyBottleException
+import com.ryanthink.closbotkt.data.assistant.StubLabelReader
+import com.ryanthink.closbotkt.data.menu.FakePhotoEncoder
 import com.ryanthink.closbotkt.data.notes.FakeCameraPhotoFiles
 import com.ryanthink.closbotkt.data.notes.FakePhotoImporter
 import com.ryanthink.closbotkt.data.notes.FakeWineNoteRepository
@@ -23,7 +26,9 @@ class AddNoteViewModelTest {
     private val importer = FakePhotoImporter()
     private val cameraFiles = FakeCameraPhotoFiles()
     private val savedStateHandle = SavedStateHandle()
-    private val viewModel = AddNoteViewModel(repository, importer, cameraFiles, savedStateHandle)
+    private val labelReader = StubLabelReader()
+    private val viewModel =
+        AddNoteViewModel(repository, importer, cameraFiles, labelReader, FakePhotoEncoder(), savedStateHandle)
 
     private suspend fun savedNotes() = repository.observeNotes().first()
 
@@ -219,9 +224,75 @@ class AddNoteViewModelTest {
         val target = viewModel.onTakePhotoRequested()
 
         // A new ViewModel over the same saved state is what Android builds after killing the process.
-        val restored = AddNoteViewModel(repository, importer, cameraFiles, savedStateHandle)
+        val restored =
+            AddNoteViewModel(repository, importer, cameraFiles, labelReader, FakePhotoEncoder(), savedStateHandle)
         restored.onPhotoTaken(taken = true)
 
         assertEquals(target, restored.uiState.value.photoSource)
+    }
+
+    @Test
+    fun `auto-detect adds the labels read from the chosen photo`() {
+        viewModel.onPhotoPicked("content://photo/1")
+        viewModel.onLabelsChange("Premier Cru")
+
+        viewModel.onAutoDetectLabels()
+
+        assertEquals(listOf("content://photo/1"), labelReader.photos)
+        assertEquals("Premier Cru, Chablis, 2019", viewModel.uiState.value.labelsText)
+        assertFalse(viewModel.uiState.value.isDetectingLabels)
+    }
+
+    @Test
+    fun `auto-detect without a photo does nothing`() {
+        viewModel.onAutoDetectLabels()
+
+        assertTrue(labelReader.photos.isEmpty())
+        assertEquals(AddNoteUiState(), viewModel.uiState.value)
+    }
+
+    @Test
+    fun `the note cannot be saved until the labels have been read`() = runTest {
+        val release = CompletableDeferred<Unit>()
+        labelReader.gate = release
+        viewModel.onPhotoPicked("content://photo/1")
+
+        viewModel.onAutoDetectLabels()
+        viewModel.onSave()
+
+        assertFalse(viewModel.uiState.value.canSave)
+        assertTrue(savedNotes().isEmpty())
+
+        release.complete(Unit)
+        viewModel.onSave()
+
+        assertEquals(listOf("Chablis", "2019"), savedNotes().single().labels)
+    }
+
+    @Test
+    fun `changing the photo drops the labels being read from the old one`() {
+        val release = CompletableDeferred<Unit>()
+        labelReader.gate = release
+        viewModel.onPhotoPicked("content://photo/1")
+        viewModel.onAutoDetectLabels()
+
+        viewModel.onPhotoPicked("content://photo/2")
+        release.complete(Unit)
+
+        assertEquals("", viewModel.uiState.value.labelsText)
+        assertFalse(viewModel.uiState.value.isDetectingLabels)
+    }
+
+    @Test
+    fun `an unreadable label is explained and the form is kept`() {
+        labelReader.failure = CouldNotIdentifyBottleException()
+        viewModel.onPhotoPicked("content://photo/1")
+        viewModel.onDetailsChange("Lovely")
+
+        viewModel.onAutoDetectLabels()
+
+        assertEquals(LabelDetectionError.LABEL_NOT_READ, viewModel.uiState.value.labelError)
+        assertEquals("Lovely", viewModel.uiState.value.details)
+        assertTrue(viewModel.uiState.value.canSave)
     }
 }
