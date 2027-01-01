@@ -12,6 +12,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.File
 import java.io.IOException
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -101,7 +102,9 @@ constructor(
     fun onFinishedHandled() = editing { it.copy(isFinished = false) }
 
     fun onAutoDetectLabels() {
-        val current = note ?: return
+        if (note == null) {
+            return
+        }
         val form = _uiState.value
         if (form is EditNoteUiState.Editing) {
             if (!form.isBusy) {
@@ -116,9 +119,11 @@ constructor(
                             val labels: List<String> = wineAssistant.readLabels(file.readBytes())
 
                             editing { it.copy(isBusy = false, labelsText = formatLabels(labels)) }
-                        } catch (e: IOException) {
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
                             editing { it.copy(hasError = true, isBusy = false) }
-                            Timber.e(e)
+                            Timber.e(e, "Got ean error auto-detecting labels")
                         }
                     }
                 }

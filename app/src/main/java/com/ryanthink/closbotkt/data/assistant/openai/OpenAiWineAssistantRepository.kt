@@ -179,47 +179,13 @@ constructor(
     }
 
     private fun parseWineLabelResponseToOneLine(response: String?): String {
-        //        Timber.i(response)
-        //
-        //        if (response.isNullOrBlank()) throw CouldNotIdentifyBottleException()
-        //
-        //        val lines = response.split("\n")
-        //        var producer: String? = null
-        //        var appellation: String? = null
-        //        var vintage: String? = null
-        //
-        //        lines.forEach {
-        //            val kv = it.split(":", limit = 2).map { linePart -> linePart.trim() }
-        //            if (kv.size == 2) {
-        //                val value = kv[1]
-        //                val key = kv.first().lowercase(Locale.ENGLISH)
-        //                when (key) {
-        //                    "producer" -> {
-        //                        producer = value
-        //                    }
-        //
-        //                    "appellation" -> {
-        //                        appellation = value
-        //                    }
-        //
-        //                    "vintage" -> {
-        //                        vintage = value
-        //                    }
-        //                }
-        //            }
-        //        }
-        //
-        //        if (producer.isNullOrBlank() || isNotApplicable(producer)) {
-        //            throw CouldNotIdentifyBottleException()
-        //        }
-
         val wineBottleInfo = parseWineLabelResponse(response)
         val sb = StringBuilder(wineBottleInfo.producer)
         if (wineBottleInfo.appellation != null && !isNotApplicable(wineBottleInfo.appellation)) {
-            sb.append(" $wineBottleInfo.appellation")
+            sb.append(" ${wineBottleInfo.appellation}")
         }
         if (wineBottleInfo.vintage != null && !isNotApplicable(wineBottleInfo.vintage)) {
-            sb.append(" $wineBottleInfo.vintage")
+            sb.append(" ${wineBottleInfo.vintage}")
         }
 
         return sb.toString()
