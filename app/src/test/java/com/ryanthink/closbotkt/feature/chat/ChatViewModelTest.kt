@@ -59,6 +59,8 @@ class ChatViewModelTest {
             bottlePhotos += photo
             return bottleReply.await()
         }
+
+        override suspend fun readLabels(photo: ByteArray): List<String> = error("The chat does not read labels")
     }
 
     private val repository = ControlledRepository()

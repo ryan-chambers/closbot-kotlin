@@ -30,4 +30,11 @@ class FakeWineAssistantRepositoryTest {
 
         assertEquals("This bottle of 2019 looks **simply wonderful**.", description)
     }
+
+    @Test
+    fun `readLabels returns canned labels`() = runTest {
+        val labels = repository.readLabels(byteArrayOf(1, 2, 3))
+
+        assertEquals(listOf("Domaine Rollet", "Pernand-Vergelesses", "2023"), labels)
+    }
 }

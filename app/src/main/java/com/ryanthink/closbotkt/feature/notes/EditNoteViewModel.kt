@@ -4,6 +4,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ryanthink.closbotkt.app.EditNoteRoute
+import com.ryanthink.closbotkt.data.assistant.WineAssistantRepository
+import com.ryanthink.closbotkt.data.menu.PhotoEncoder
 import com.ryanthink.closbotkt.data.notes.PhotoStorage
 import com.ryanthink.closbotkt.data.notes.WineNote
 import com.ryanthink.closbotkt.data.notes.WineNoteRepository
@@ -11,6 +13,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.File
 import java.io.IOException
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,6 +27,8 @@ class EditNoteViewModel
 constructor(
     private val repository: WineNoteRepository,
     private val photoStorage: PhotoStorage,
+    private val wineAssistant: WineAssistantRepository,
+    private val photoEncoder: PhotoEncoder,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
     private val noteId: Long = checkNotNull(savedStateHandle.get<Long>(EditNoteRoute::noteId.name))
@@ -53,7 +58,7 @@ constructor(
 
     fun onDetailsChange(newDetails: String) = editing { it.copy(details = newDetails) }
 
-    fun onLabelsChange(newLabels: String) = editing { it.copy(labelsText = newLabels) }
+    fun onLabelsChange(newLabels: String) = editing { it.copy(labelsText = newLabels, labelError = null) }
 
     fun onSave() {
         val current = note ?: return
@@ -97,6 +102,34 @@ constructor(
     }
 
     fun onFinishedHandled() = editing { it.copy(isFinished = false) }
+
+    /** Reads labels from the note's photo and adds them to what is already in the field. */
+    fun onAutoDetectLabels() {
+        val form = _uiState.value as? EditNoteUiState.Editing ?: return
+        val photo = fileForPhoto() ?: return
+        if (form.isBusy) return
+
+        editing { it.copy(isBusy = true, isDetectingLabels = true, hasError = false, labelError = null) }
+        viewModelScope.launch {
+            try {
+                val detected = wineAssistant.readLabels(photoEncoder.encode(photo.toURI().toString()))
+                editing {
+                    it.copy(
+                        labelsText = addLabels(it.labelsText, detected),
+                        isBusy = false,
+                        isDetectingLabels = false,
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Auto-detecting labels failed")
+                editing {
+                    it.copy(labelError = e.toLabelDetectionError(), isBusy = false, isDetectingLabels = false)
+                }
+            }
+        }
+    }
 
     fun fileForPhoto(): File? {
         val current = note ?: return null

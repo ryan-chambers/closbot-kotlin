@@ -17,7 +17,13 @@ data class AddNoteUiState(
     val isSaving: Boolean = false,
     val hasError: Boolean = false,
     val isSaved: Boolean = false,
+    val isDetectingLabels: Boolean = false,
+    val labelError: LabelDetectionError? = null,
 ) {
     val canSave: Boolean
-        get() = photoSource != null && !isSaving
+        get() = photoSource != null && !isSaving && !isDetectingLabels
+
+    /** Reading labels needs a photo, and must not overlap another read or a save. */
+    val canDetectLabels: Boolean
+        get() = canSave
 }

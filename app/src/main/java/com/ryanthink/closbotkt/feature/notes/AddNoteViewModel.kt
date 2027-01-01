@@ -3,6 +3,8 @@ package com.ryanthink.closbotkt.feature.notes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ryanthink.closbotkt.data.assistant.WineAssistantRepository
+import com.ryanthink.closbotkt.data.menu.PhotoEncoder
 import com.ryanthink.closbotkt.data.notes.CameraPhotoFiles
 import com.ryanthink.closbotkt.data.notes.NewWineNote
 import com.ryanthink.closbotkt.data.notes.PhotoImporter
@@ -10,6 +12,8 @@ import com.ryanthink.closbotkt.data.notes.WineNoteRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.IOException
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,17 +28,26 @@ constructor(
     private val repository: WineNoteRepository,
     private val photoImporter: PhotoImporter,
     private val cameraFiles: CameraPhotoFiles,
+    private val wineAssistant: WineAssistantRepository,
+    private val photoEncoder: PhotoEncoder,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AddNoteUiState())
     val uiState: StateFlow<AddNoteUiState> = _uiState.asStateFlow()
 
+    private var labelDetection: Job? = null
+
     /** [source] is the picked photo's content URI as text. */
     fun onPhotoPicked(source: String) {
         // Whatever photo this replaces is dropped, so a capture the user retook doesn't linger.
         val replaced = _uiState.value.photoSource
         _uiState.update { it.copy(photoSource = source, hasError = false) }
+        if (replaced != source) {
+            // Labels still being read belong to the old photo.
+            labelDetection?.cancel()
+            _uiState.update { it.copy(isDetectingLabels = false, labelError = null) }
+        }
         if (replaced != null && replaced != source) cameraFiles.discard(replaced)
     }
 
@@ -59,12 +72,34 @@ constructor(
 
     fun onDetailsChange(details: String) = _uiState.update { it.copy(details = details) }
 
-    fun onLabelsChange(labelsText: String) = _uiState.update { it.copy(labelsText = labelsText) }
+    fun onLabelsChange(labelsText: String) = _uiState.update { it.copy(labelsText = labelsText, labelError = null) }
+
+    /** Reads labels from the chosen photo and adds them to what is already in the field. */
+    fun onAutoDetectLabels() {
+        val form = _uiState.value
+        val source = form.photoSource
+        if (source == null || !form.canDetectLabels) return
+
+        _uiState.update { it.copy(isDetectingLabels = true, hasError = false, labelError = null) }
+        labelDetection = viewModelScope.launch {
+            try {
+                val detected = wineAssistant.readLabels(photoEncoder.encode(source))
+                _uiState.update {
+                    it.copy(labelsText = addLabels(it.labelsText, detected), isDetectingLabels = false)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Auto-detecting labels failed")
+                _uiState.update { it.copy(labelError = e.toLabelDetectionError(), isDetectingLabels = false) }
+            }
+        }
+    }
 
     fun onSave() {
         val form = _uiState.value
         val source = form.photoSource
-        if (source == null || form.isSaving) return
+        if (source == null || !form.canSave) return
 
         _uiState.update { it.copy(isSaving = true, hasError = false) }
         viewModelScope.launch {

@@ -57,6 +57,7 @@ fun EditNoteScreen(
         onLabelsChange = viewModel::onLabelsChange,
         onSave = viewModel::onSave,
         onDeleteConfirmed = viewModel::onDeleteConfirmed,
+        onAutoDetectLabels = viewModel::onAutoDetectLabels,
         modifier = modifier,
     )
 }
@@ -69,6 +70,7 @@ fun EditNoteContent(
     onLabelsChange: (String) -> Unit,
     onSave: () -> Unit,
     onDeleteConfirmed: () -> Unit,
+    onAutoDetectLabels: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
@@ -98,14 +100,24 @@ fun EditNoteContent(
                     minLines = 3,
                 )
 
-                OutlinedTextField(
+                LabelsField(
                     value = state.labelsText,
                     onValueChange = onLabelsChange,
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.edit_note_labels)) },
-                    supportingText = { Text(stringResource(R.string.edit_note_labels_hint)) },
-                    singleLine = true,
+                    label = R.string.edit_note_labels,
+                    hint = R.string.edit_note_labels_hint,
+                    onAutoDetect = onAutoDetectLabels,
+                    canAutoDetect = !state.isBusy,
+                    isDetecting = state.isDetectingLabels,
+                    error = state.labelError,
                 )
+
+                if (state.hasError) {
+                    Text(
+                        text = stringResource(R.string.edit_note_delete_failed),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
 
                 Row() {
                     OutlinedButton(

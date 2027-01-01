@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Three sparkles: "fill this in for me". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M10,4Q11,11 18,12Q11,13 10,20Q9,13 2,12Q9,11 10,4ZM18,2Q18.5,4.5 21,5Q18.5,5.5 18,8Q17.5,5.5 15,5Q17.5,4.5 18,2ZM19,16Q19.4,18.1 21.5,18.5Q19.4,18.9 19,21Q18.6,18.9 16.5,18.5Q18.6,18.1 19,16Z" />
+</vector>

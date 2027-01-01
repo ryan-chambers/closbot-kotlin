@@ -3,6 +3,9 @@ package com.ryanthink.closbotkt.feature.notes
 import androidx.lifecycle.SavedStateHandle
 import com.ryanthink.closbotkt.MainDispatcherRule
 import com.ryanthink.closbotkt.app.EditNoteRoute
+import com.ryanthink.closbotkt.data.assistant.CouldNotIdentifyBottleException
+import com.ryanthink.closbotkt.data.assistant.StubLabelReader
+import com.ryanthink.closbotkt.data.menu.FakePhotoEncoder
 import com.ryanthink.closbotkt.data.notes.FakeWineNoteRepository
 import com.ryanthink.closbotkt.data.notes.NewWineNote
 import com.ryanthink.closbotkt.data.notes.PhotoStorage
@@ -22,8 +25,9 @@ import org.junit.Test
 
 /**
  * The spec for [EditNoteViewModel]. It expects:
- * - the constructor `EditNoteViewModel(repository, photoStorage, savedStateHandle)`, with the note's id stored in the
- *   handle under `"noteId"` (the name of [com.ryanthink.closbotkt.app.EditNoteRoute]'s property);
+ * - the constructor `EditNoteViewModel(repository, photoStorage, wineAssistant, photoEncoder,\n * savedStateHandle)`,
+ *   with the note's id stored in the handle under `"noteId"` (the name of [com.ryanthink.closbotkt.app.EditNoteRoute]'s
+ *   property);
  * - `uiState: StateFlow<EditNoteUiState>`, a MutableStateFlow behind `asStateFlow()` as in `AddNoteViewModel`, so its
  *   `value` is current as soon as it is read. The note is loaded when the ViewModel is created;
  * - `EditNoteUiState` is one of `Loading`, `NotFound`, or `Editing(photoFileName, details, labelsText, isBusy = false,
@@ -38,6 +42,8 @@ class EditNoteViewModelTest {
     @get:Rule val mainDispatcherRule = MainDispatcherRule()
 
     private val repository = FakeWineNoteRepository()
+    private val labelReader = StubLabelReader()
+    private val encoder = FakePhotoEncoder()
 
     private suspend fun savedNote(
         photo: String = "a.jpg",
@@ -49,6 +55,8 @@ class EditNoteViewModelTest {
         EditNoteViewModel(
             repository,
             PhotoStorage(File("photos")),
+            labelReader,
+            encoder,
             SavedStateHandle(mapOf(EditNoteRoute::noteId.name to noteId)),
         )
 
@@ -244,5 +252,65 @@ class EditNoteViewModelTest {
         viewModel.onFinishedHandled()
 
         assertEquals(EditNoteUiState.NotFound, viewModel.uiState.value)
+    }
+
+    @Test
+    fun `auto-detect reads the note's photo and adds to the typed labels`() = runTest {
+        val viewModel = viewModelFor(savedNote(photo = "wine.jpg", labels = listOf("Premier Cru")))
+
+        viewModel.onAutoDetectLabels()
+
+        assertEquals(listOf(File("photos", "wine.jpg").toURI().toString()), labelReader.photos)
+        assertEquals("Premier Cru, Chablis, 2019", viewModel.editing().labelsText)
+        assertFalse(viewModel.editing().isBusy)
+        assertFalse(viewModel.editing().isDetectingLabels)
+    }
+
+    @Test
+    fun `auto-detect shows it is working and ignores a second request`() = runTest {
+        val release = CompletableDeferred<Unit>()
+        labelReader.gate = release
+        val viewModel = viewModelFor(savedNote())
+
+        viewModel.onAutoDetectLabels()
+        viewModel.onAutoDetectLabels()
+
+        assertTrue(viewModel.editing().isDetectingLabels)
+        assertTrue(viewModel.editing().isBusy)
+        viewModel.onLabelsChange("Typed meanwhile")
+        release.complete(Unit)
+
+        assertEquals(1, labelReader.photos.size)
+        assertEquals("Typed meanwhile, Chablis, 2019", viewModel.editing().labelsText)
+    }
+
+    @Test
+    fun `an unreadable label is explained and the typed labels are kept`() = runTest {
+        labelReader.failure = CouldNotIdentifyBottleException()
+        val viewModel = viewModelFor(savedNote(labels = listOf("Chablis")))
+
+        viewModel.onAutoDetectLabels()
+
+        assertEquals(LabelDetectionError.LABEL_NOT_READ, viewModel.editing().labelError)
+        assertEquals("Chablis", viewModel.editing().labelsText)
+        assertFalse(viewModel.editing().isBusy)
+        assertFalse(viewModel.editing().isDetectingLabels)
+    }
+
+    @Test
+    fun `any other failure is reported, and typing or retrying clears it`() = runTest {
+        labelReader.failure = IllegalStateException("server error")
+        val viewModel = viewModelFor(savedNote())
+
+        viewModel.onAutoDetectLabels()
+        assertEquals(LabelDetectionError.FAILED, viewModel.editing().labelError)
+
+        viewModel.onLabelsChange("Chablis")
+        assertNull(viewModel.editing().labelError)
+
+        viewModel.onAutoDetectLabels()
+        labelReader.failure = null
+        viewModel.onAutoDetectLabels()
+        assertNull(viewModel.editing().labelError)
     }
 }

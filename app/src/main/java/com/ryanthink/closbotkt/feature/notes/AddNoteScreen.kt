@@ -70,6 +70,7 @@ fun AddNoteScreen(
         onTakePhoto = { camera.launch(viewModel.onTakePhotoRequested().toUri()) },
         onDetailsChange = viewModel::onDetailsChange,
         onLabelsChange = viewModel::onLabelsChange,
+        onAutoDetectLabels = viewModel::onAutoDetectLabels,
         onSave = viewModel::onSave,
         modifier = modifier,
     )
@@ -83,6 +84,7 @@ fun AddNoteContent(
     onTakePhoto: () -> Unit,
     onDetailsChange: (String) -> Unit,
     onLabelsChange: (String) -> Unit,
+    onAutoDetectLabels: () -> Unit,
     onSave: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -123,13 +125,15 @@ fun AddNoteContent(
             label = { Text(stringResource(R.string.add_note_details)) },
             minLines = 3,
         )
-        OutlinedTextField(
+        LabelsField(
             value = state.labelsText,
             onValueChange = onLabelsChange,
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.add_note_labels)) },
-            supportingText = { Text(stringResource(R.string.add_note_labels_hint)) },
-            singleLine = true,
+            label = R.string.add_note_labels,
+            hint = R.string.add_note_labels_hint,
+            onAutoDetect = onAutoDetectLabels,
+            canAutoDetect = state.canDetectLabels,
+            isDetecting = state.isDetectingLabels,
+            error = state.labelError,
         )
 
         if (state.hasError) {

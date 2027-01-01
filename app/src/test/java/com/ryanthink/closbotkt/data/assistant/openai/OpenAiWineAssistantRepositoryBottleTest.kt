@@ -127,6 +127,30 @@ class OpenAiWineAssistantRepositoryBottleTest {
         assertFalse(server.takeRequest().body.readUtf8().contains("previous_response_id"))
     }
 
+    // --- Reading labels for a note ---
+
+    @Test
+    fun `reads the producer, appellation and vintage as separate labels`() = runTest {
+        enqueueReply(id = "resp_label", text = "Vintage: 2019\nAppellation: Chablis\nProducer: Dauvissat")
+
+        assertEquals(listOf("Dauvissat", "Chablis", "2019"), repository.readLabels(photo))
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun `leaves out what the label does not show`() = runTest {
+        enqueueReply(id = "resp_label", text = "Vintage: n/a\nProducer: Dauvissat\nAppellation: ")
+
+        assertEquals(listOf("Dauvissat"), repository.readLabels(photo))
+    }
+
+    @Test(expected = CouldNotIdentifyBottleException::class)
+    fun `cannot read labels without a producer`() = runTest {
+        enqueueReply(id = "resp_label", text = "Vintage: 2019\nProducer: N/A")
+
+        repository.readLabels(photo)
+    }
+
     // --- Turning the reply into a label ---
 
     @Test

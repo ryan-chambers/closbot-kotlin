@@ -79,4 +79,9 @@
     <string name="edit_note_cancel">Cancel</string>
     <string name="edit_note_not_found">Couldn\'t load this note.</string>
     <string name="edit_note_loading">Loading</string>
+    <string name="edit_note_delete_failed">Couldn\'t delete the note. Please try again.</string>
+    <string name="labels_auto_detect">Auto-detect labels</string>
+    <string name="labels_detecting">Detecting labels</string>
+    <string name="labels_not_read">Couldn\'t read the label. Please type the labels.</string>
+    <string name="labels_auto_detect_failed">Couldn\'t auto-detect. Check your connection and try again.</string>
 </resources>

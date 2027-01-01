@@ -29,6 +29,7 @@ class EditNoteContentTest {
 
     private var saveRequests = 0
     private var deleteRequests = 0
+    private var autoDetectRequests = 0
     private val details = mutableListOf<String>()
     private val labels = mutableListOf<String>()
 
@@ -56,6 +57,7 @@ class EditNoteContentTest {
                     },
                     onSave = { saveRequests++ },
                     onDeleteConfirmed = { deleteRequests++ },
+                    onAutoDetectLabels = { autoDetectRequests++ },
                 )
             }
         }
@@ -155,5 +157,29 @@ class EditNoteContentTest {
         assertEquals(0, deleteRequests)
         composeRule.onNode(isDialog()).assertDoesNotExist()
         composeRule.onNodeWithText(text(R.string.edit_note_save)).assertIsDisplayed()
+    }
+
+    @Test
+    fun askingToAutoDetectIsReported() {
+        setContent(editing())
+
+        composeRule.onNodeWithContentDescription(text(R.string.labels_auto_detect)).performClick()
+
+        assertEquals(1, autoDetectRequests)
+    }
+
+    @Test
+    fun showsProgressInPlaceOfTheButtonWhileDetecting() {
+        setContent(editing(isBusy = true).copy(isDetectingLabels = true))
+
+        composeRule.onNodeWithContentDescription(text(R.string.labels_detecting)).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(text(R.string.labels_auto_detect)).assertDoesNotExist()
+    }
+
+    @Test
+    fun explainsWhyDetectingFailed() {
+        setContent(editing().copy(labelError = LabelDetectionError.LABEL_NOT_READ))
+
+        composeRule.onNodeWithText(text(R.string.labels_not_read)).assertIsDisplayed()
     }
 }
