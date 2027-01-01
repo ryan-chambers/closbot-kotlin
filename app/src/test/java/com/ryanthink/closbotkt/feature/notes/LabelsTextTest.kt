@@ -34,4 +34,9 @@ class LabelsTextTest {
 
         assertEquals(labels, parseLabels(formatLabels(labels)))
     }
+
+    @Test
+    fun `detected labels are added after the typed ones without repeating any`() {
+        assertEquals("Premier Cru, chablis, 2019", addLabels("Premier Cru, chablis", listOf("Chablis", "2019")))
+    }
 }

@@ -16,6 +16,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import timber.log.Timber
 
+/** What was read from a bottle's label. Only the producer is always there. */
+private data class WineBottleInfo(val producer: String, val appellation: String?, val vintage: String?) {
+    val labels: List<String>
+        get() = listOfNotNull(producer, appellation, vintage)
+}
+
 /**
  * Real [WineAssistantRepository] backed by OpenAI's Responses API. Conversation state lives on OpenAI's servers: each
  * reply's id is chained onto the next request via [ResponsesApiRequest.previousResponseId], so this class only ever
@@ -24,8 +30,6 @@ import timber.log.Timber
  * [Singleton] because [previousResponseId] is this app's one conversation's state; a fresh instance per injection would
  * silently drop it and start a new conversation with OpenAI on every screen recreation.
  */
-data class WineBottleInfo(val producer: String, val appellation: String?, val vintage: String?)
-
 @Singleton
 class OpenAiWineAssistantRepository
 @Inject
@@ -111,7 +115,7 @@ constructor(
         }
 
     override suspend fun describeWineBottle(photo: ByteArray): String {
-        val wineLabel = readWineLabel(photo)
+        val wineLabel = readBottle(photo).labels.joinToString(" ")
 
         // TODO if burgundy focused, retrieve vintage info (not built in this app yet)
         val burgundyFocus = settings.burgundyFocus.first()
@@ -139,31 +143,12 @@ constructor(
         )
     }
 
-    override suspend fun readLabels(photo: ByteArray): List<String> {
-        // TODO re-factor so that readLabels and describeWineBottle call the same private function but format
-        // the response differently
-        val wineInfo =
-            parseWineLabelResponse(
-                readImage(choice = models.labelReading, prompt = readWinePhotoPrompt(), photo = photo, detail = "auto")
-            )
+    override suspend fun readLabels(photo: ByteArray): List<String> = readBottle(photo).labels
 
-        val labels = ArrayList<String>()
-        labels.add(wineInfo.producer)
-        if (wineInfo.appellation != null) {
-            labels.add(wineInfo.appellation)
-        }
-        if (wineInfo.vintage != null) {
-            labels.add(wineInfo.vintage)
-        }
-
-        return labels
-    }
-
-    private suspend fun readWineLabel(photo: ByteArray): String {
-        return parseWineLabelResponseToOneLine(
+    private suspend fun readBottle(photo: ByteArray): WineBottleInfo =
+        parseWineLabelResponse(
             readImage(choice = models.labelReading, prompt = readWinePhotoPrompt(), photo = photo, detail = "auto")
         )
-    }
 
     private suspend fun readImage(choice: ModelChoice, prompt: String, photo: ByteArray, detail: String): String? {
         val url = "data:image/jpeg;base64," + Base64.getEncoder().encodeToString(photo)
@@ -176,19 +161,6 @@ constructor(
         val response = api.createResponse(request)
         previousResponseId = response.id
         return response.outputText() ?: error("OpenAI response had no reply text")
-    }
-
-    private fun parseWineLabelResponseToOneLine(response: String?): String {
-        val wineBottleInfo = parseWineLabelResponse(response)
-        val sb = StringBuilder(wineBottleInfo.producer)
-        if (wineBottleInfo.appellation != null && !isNotApplicable(wineBottleInfo.appellation)) {
-            sb.append(" ${wineBottleInfo.appellation}")
-        }
-        if (wineBottleInfo.vintage != null && !isNotApplicable(wineBottleInfo.vintage)) {
-            sb.append(" ${wineBottleInfo.vintage}")
-        }
-
-        return sb.toString()
     }
 
     private fun parseWineLabelResponse(response: String?): WineBottleInfo {
@@ -222,12 +194,15 @@ constructor(
             }
         }
 
-        if (producer.isNullOrBlank() || isNotApplicable(producer)) {
-            throw CouldNotIdentifyBottleException()
-        }
-
-        return WineBottleInfo(producer = producer, appellation = appellation, vintage = vintage)
+        return WineBottleInfo(
+            producer = producer.known() ?: throw CouldNotIdentifyBottleException(),
+            appellation = appellation.known(),
+            vintage = vintage.known(),
+        )
     }
+
+    /** This value, or null if the model left it blank or said it did not know. */
+    private fun String?.known(): String? = this?.takeUnless { it.isBlank() || isNotApplicable(it) }
 
     private fun isNotApplicable(s: String): Boolean {
         return s.uppercase(Locale.ENGLISH) == "N/A"

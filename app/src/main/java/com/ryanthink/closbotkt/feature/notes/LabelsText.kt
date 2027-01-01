@@ -11,3 +11,7 @@ fun parseLabels(text: String): List<String> =
 
 /** The reverse of [parseLabels]: the text to show in a form for a note's [labels]. */
 fun formatLabels(labels: List<String>): String = labels.joinToString("$SEPARATOR ")
+
+/** [text] with those of [detected] that it doesn't already list, ignoring case, added after what is there. */
+fun addLabels(text: String, detected: List<String>): String =
+    formatLabels((parseLabels(text) + detected).distinctBy { it.lowercase() })

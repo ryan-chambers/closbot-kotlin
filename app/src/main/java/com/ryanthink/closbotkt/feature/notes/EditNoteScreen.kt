@@ -8,12 +8,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -104,23 +100,24 @@ fun EditNoteContent(
                     minLines = 3,
                 )
 
-                OutlinedTextField(
+                LabelsField(
                     value = state.labelsText,
                     onValueChange = onLabelsChange,
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.edit_note_labels)) },
-                    supportingText = { Text(stringResource(R.string.edit_note_labels_hint)) },
-                    singleLine = true,
-                    trailingIcon = {
-                        IconButton(onClick = onAutoDetectLabels, enabled = !state.isBusy) {
-                            Icon(
-                                // TODO need better icon
-                                Icons.Default.Send,
-                                contentDescription = stringResource(R.string.edit_note_auto_detect),
-                            )
-                        }
-                    },
+                    label = R.string.edit_note_labels,
+                    hint = R.string.edit_note_labels_hint,
+                    onAutoDetect = onAutoDetectLabels,
+                    canAutoDetect = !state.isBusy,
+                    isDetecting = state.isDetectingLabels,
+                    error = state.labelError,
                 )
+
+                if (state.hasError) {
+                    Text(
+                        text = stringResource(R.string.edit_note_delete_failed),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
 
                 Row() {
                     OutlinedButton(

@@ -27,6 +27,11 @@ interface WineAssistantRepository {
     /** @throws CouldNotIdentifyBottleException if wine could not be identified */
     suspend fun describeWineBottle(photo: ByteArray): String
 
+    /**
+     * The producer, appellation and vintage read from a photo of a bottle, leaving out whatever the label doesn't show.
+     *
+     * @throws CouldNotIdentifyBottleException if not even the producer could be read
+     */
     suspend fun readLabels(photo: ByteArray): List<String>
 }
 

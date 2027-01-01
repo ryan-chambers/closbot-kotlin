@@ -12,5 +12,7 @@ sealed interface EditNoteUiState {
         val isBusy: Boolean = false,
         val hasError: Boolean = false,
         val isFinished: Boolean = false,
+        val isDetectingLabels: Boolean = false,
+        val labelError: LabelDetectionError? = null,
     ) : EditNoteUiState
 }
